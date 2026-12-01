@@ -1619,7 +1619,9 @@ function renderPlant(md){
   }
   $("#plantSeed").hidden = !bl;
   const b = $("#buddy"), bd = g.buddy;
+  const wasHidden = b.hidden;
   b.hidden = !bd || (bl && bd.sp === cur.sp && bd.shiny === bl.shiny);   // 跟盆栽裡的是同一隻就不重複顯示
+  if (wasHidden !== b.hidden && petGeo && !petEvent) PETS.forEach(p => p.el && petMove(p, ...petHome(p)));   // 夥伴出現／離開時小雞換位置
   if (bd){
     const src = plantImg(bd.sp, "idle", bd.shiny);
     const im = b.querySelector("img");
@@ -2535,9 +2537,11 @@ async function petMove(p, x, d, speed = 40, cls = "walk"){
   p.el.classList.remove(cls);
 }
 function petHome(p){   // 自己那一側的隨機位置（不會碰到盆栽）
-  const bd = $("#buddy"), extra = p.side < 0 && bd && !bd.hidden ? bd.offsetWidth * .55 : 0;   // 左邊有首頁夥伴時，小雞走遠一點
-  const g = petGeo, inner = g.potHalf + 34 + extra, outer = Math.max(inner + 10, g.yw / 2 - 30);
-  return [p.side * (inner + Math.random() * (outer - inner)), Math.random() * .42];
+  const bd = $("#buddy"), share = bd && !bd.hidden;   // 左邊有首頁夥伴時，兩隻小雞都到右邊，一前一後
+  const side = share ? 1 : p.side;
+  const g = petGeo, inner = g.potHalf + 34, outer = Math.max(inner + 10, g.yw / 2 - 30);
+  const d = !share ? Math.random() * .42 : p.side < 0 ? .5 + Math.random() * .3 : Math.random() * .22;
+  return [side * (inner + Math.random() * (outer - inner)), d];
 }
 function petHop(p){ p.el.classList.remove("hop"); void p.el.offsetWidth; p.el.classList.add("hop"); setTimeout(() => p.el.classList.remove("hop"), 700); }
 function petSay(p, text){
@@ -2592,7 +2596,7 @@ function petAct(p){
   const busy = document.hidden || reduceMotion || petEvent || $("#settings").classList.contains("open") || $("#family").classList.contains("open");
   if (!busy && !asleep){
     const r = Math.random();
-    if (p === PETS[0] && r < .12) petEventRun();   // 偶爾：一起繞圈或追逐
+    if (p === PETS[0] && r < .12 && $("#buddy").hidden) petEventRun();   // 有首頁夥伴時不繞盆栽，免得穿過夥伴   // 偶爾：一起繞圈或追逐
     else if (r < .6) petMove(p, ...petHome(p));
     else if (r < .82) petHop(p);
     else p.el.classList.toggle("flip");
@@ -2603,7 +2607,7 @@ function initPets(){
   petMeasure();
   PETS.forEach((p, i) => {
     p.el = $(p.id);
-    [p.x, p.d] = [p.side * (petGeo.potHalf + 46), .2];
+    [p.x, p.d] = petHome(p);
     petDraw(p);
     p.el.addEventListener("click", e => {
       e.stopPropagation();
