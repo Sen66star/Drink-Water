@@ -380,6 +380,8 @@ input[type=text]{width:140px;text-align:right}
 .cx-sp .hd b{font-size:17px}
 .tag{font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 8px;background:#eef4f9;color:var(--sub)}
 .tag.fest{background:#fde8e4;color:#d0483a}
+.tag.rare{background:#efe7fb;color:#7b4fc9}
+.tag.legend{background:#fff3cf;color:#b07800}
 .tag.n{background:#e7f6ea;color:#2b9a48}
 .cx-sp .cnt{margin-left:auto;font-size:13px;color:var(--sub);font-weight:700}
 .forms{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
@@ -1495,6 +1497,7 @@ const SPECIES = {
   succulent: { name:"多肉團子", rare:"普通" },
   hydrangea: { name:"繡球球",   rare:"普通" },
   narcissus: { name:"氣泡水仙", rare:"普通" },
+  boba:      { name:"珍奶草",   rare:"稀有" },
   xmas:      { name:"紅鈴寶",   rare:"聖誕節限定", fest:"xmas",    icon:"seedicon_xmas",     from:"2026-12-22" },
   firework:  { name:"煙花草",   rare:"跨年限定",   fest:"newyear", icon:"seedicon_firework", from:"2026-12-29" },
   nian:      { name:"年炮炮",   rare:"春節限定",   fest:"cny",     icon:"seedicon_nian",     from:"2027-02-03" }
@@ -1507,7 +1510,22 @@ function spShown(sp){
   return !!(g && (g.codex[sp] || g.bag.includes(sp) || g.cur.sp === sp || (g.buddy && g.buddy.sp === sp)));
 }
 const FEST_SEED = { xmas:"xmas", newyear:"firework", cny:"nian" };
-const COMING = ["珍奶草","月下桂","蝶蘭仙"];
+const COMING = ["月下桂","蝶蘭仙"];
+const RARE = Object.keys(SPECIES).filter(k => SPECIES[k].rare === "稀有");
+const LEGEND = Object.keys(SPECIES).filter(k => SPECIES[k].rare === "傳說");
+// 抽種子：普通 70%、稀有 25%、傳說 5%；連 5 顆沒稀有以上，第 6 顆保底稀有以上；連 30 顆沒傳說，第 31 顆保底傳說
+function drawSeed(g){
+  const p = g.pity || (g.pity = { r:0, l:0 });
+  let tier = "c";
+  if (LEGEND.length && (p.l >= 30 || Math.random() < .05)) tier = "l";
+  else if (RARE.length && (p.r >= 5 || Math.random() < .25 / .95)) tier = "r";
+  else if (!RARE.length && !LEGEND.length) tier = "c";
+  if (tier === "l"){ p.l = 0; p.r = 0; return pick(LEGEND); }
+  if (LEGEND.length) p.l++;
+  if (tier === "r"){ p.r = 0; return pick(RARE); }
+  p.r++;
+  return pick(COMMON);
+}
 const FORMS = [["normal","普通"],["lush","茂盛"],["stretch","舒展"],["regular","規律"],["diligent","勤勉"],["drought","乾旱"]];
 const FORM_NAME = Object.fromEntries(FORMS);
 const FORM_HINT = {
@@ -1611,7 +1629,7 @@ function plantNewSeed(){
   const name = SPECIES[cur.sp].name, toBuddy = !g.buddy;
   if (!confirm(toBuddy ? `播下新種子後，${name}會搬到盆栽旁邊當你的首頁夥伴。要播種嗎？` : `播下新種子後，${name}會回到圖鑑裡（隨時可以設成首頁夥伴）。要播種嗎？`)) return;
   if (toBuddy) g.buddy = { sp:cur.sp, shiny:cur.bloomed.shiny };
-  g.cur = newPlant(g.bag.length ? g.bag.shift() : pick(COMMON));
+  g.cur = newPlant(g.bag.length ? g.bag.shift() : drawSeed(g));
   save(); lastPlantKey = ""; render();
   if ($("#codex").classList.contains("open")) renderCodex();
   say("新的種子種下去了，這次會長出什麼呢？🌱"); rain("🌱");
@@ -1710,7 +1728,7 @@ function renderCodex(){
     const sp = g.bag[i];
     h += sp ? `<img src="plants/${SPECIES[sp].icon || "seedicon_default"}.webp" alt="${SPECIES[sp].icon ? SPECIES[sp].name + "種子" : "種子"}">` : `<span class="empty"></span>`;
   }
-  h += `</div><p class="note">播下新種子時，會先從袋子拿；袋子空了就隨機抽一顆。節日當天打開 App 會收到節日限定種子。</p></div>`;
+  h += `</div><p class="note">播下新種子時，會先從袋子拿；袋子空了就隨機抽一顆：約 1/4 是稀有精靈，連續 5 顆沒抽到，第 6 顆一定是稀有。節日當天打開 App 會收到節日限定種子。</p></div>`;
   const shown = Object.keys(SPECIES).filter(spShown), total = shown.length * 6;
   const got = Object.values(g.codex).reduce((n, c) => n + new Set([...Object.keys(c.forms), ...Object.keys(c.shiny)]).size, 0);
   h += `<div class="sec-title">精靈圖鑑（${got}/${total}）</div>`;
@@ -1719,7 +1737,7 @@ function renderCodex(){
     const c = g.codex[sp] || { forms:{}, shiny:{} };
     const anyN = Object.keys(c.forms).length, anyS = Object.keys(c.shiny).length;
     const showS = !!cxShiny[sp] && anyS;
-    h += `<div class="card cx-sp"><div class="hd"><b>${anyN || anyS ? info.name : "？？？"}</b><span class="tag${info.fest ? " fest" : ""}">${info.rare}</span><span class="cnt">${new Set([...Object.keys(c.forms), ...Object.keys(c.shiny)]).size}/6${anyS ? `・✨${anyS}` : ""}</span></div><div class="forms">`;
+    h += `<div class="card cx-sp"><div class="hd"><b>${anyN || anyS ? info.name : "？？？"}</b><span class="tag${info.fest ? " fest" : info.rare === "稀有" ? " rare" : info.rare === "傳說" ? " legend" : ""}">${info.rare}</span><span class="cnt">${new Set([...Object.keys(c.forms), ...Object.keys(c.shiny)]).size}/6${anyS ? `・✨${anyS}` : ""}</span></div><div class="forms">`;
     FORMS.forEach(([f, fn]) => {
       const has = showS ? c.shiny[f] : c.forms[f];
       let hint = "";
