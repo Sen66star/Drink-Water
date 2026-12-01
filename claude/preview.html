@@ -1458,11 +1458,17 @@ const SPECIES = {
   succulent: { name:"多肉團子", rare:"普通" },
   hydrangea: { name:"繡球球",   rare:"普通" },
   narcissus: { name:"氣泡水仙", rare:"普通" },
-  xmas:      { name:"紅鈴寶",   rare:"聖誕節限定", fest:"xmas",    icon:"seedicon_xmas" },
-  firework:  { name:"煙花草",   rare:"跨年限定",   fest:"newyear", icon:"seedicon_firework" },
-  nian:      { name:"年炮炮",   rare:"春節限定",   fest:"cny",     icon:"seedicon_nian" }
+  xmas:      { name:"紅鈴寶",   rare:"聖誕節限定", fest:"xmas",    icon:"seedicon_xmas",     from:"2026-12-22" },
+  firework:  { name:"煙花草",   rare:"跨年限定",   fest:"newyear", icon:"seedicon_firework", from:"2026-12-29" },
+  nian:      { name:"年炮炮",   rare:"春節限定",   fest:"cny",     icon:"seedicon_nian",     from:"2027-02-03" }
 };
 const COMMON = ["tea","succulent","hydrangea","narcissus"];
+// 節日精靈在節日前兩天才登場（from），之後就一直留在圖鑑；已經拿到的（測試工具送的也算）一律顯示
+function spShown(sp){
+  const info = SPECIES[sp], g = data.garden;
+  if (!info.from || dayKey() >= info.from) return true;
+  return !!(g && (g.codex[sp] || g.bag.includes(sp) || g.cur.sp === sp || (g.buddy && g.buddy.sp === sp)));
+}
 const FEST_SEED = { xmas:"xmas", newyear:"firework", cny:"nian" };
 const COMING = ["珍奶草","月下桂","蝶蘭仙"];
 const FORMS = [["normal","普通"],["lush","茂盛"],["stretch","舒展"],["regular","規律"],["diligent","勤勉"],["drought","乾旱"]];
@@ -1668,10 +1674,11 @@ function renderCodex(){
     h += sp ? `<img src="plants/${SPECIES[sp].icon || "seedicon_default"}.webp" alt="${SPECIES[sp].icon ? SPECIES[sp].name + "種子" : "種子"}">` : `<span class="empty"></span>`;
   }
   h += `</div><p class="note">播下新種子時，會先從袋子拿；袋子空了就隨機抽一顆。節日當天打開 App 會收到節日限定種子。</p></div>`;
-  const total = Object.keys(SPECIES).length * 6;
+  const shown = Object.keys(SPECIES).filter(spShown), total = shown.length * 6;
   const got = Object.values(g.codex).reduce((n, c) => n + new Set([...Object.keys(c.forms), ...Object.keys(c.shiny)]).size, 0);
   h += `<div class="sec-title">精靈圖鑑（${got}/${total}）</div>`;
   Object.entries(SPECIES).forEach(([sp, info]) => {
+    if (!spShown(sp)) return;
     const c = g.codex[sp] || { forms:{}, shiny:{} };
     const anyN = Object.keys(c.forms).length, anyS = Object.keys(c.shiny).length;
     const showS = !!cxShiny[sp] && anyS;
