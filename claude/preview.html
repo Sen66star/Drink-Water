@@ -83,18 +83,18 @@ body{transition:background .8s}
 .iconbtn{width:40px;height:40px;border-radius:50%;background:#ffffffb3;display:grid;place-items:center}
 .iconbtn svg{width:22px;height:22px;stroke:var(--ink)}
 .next{margin-top:14px;font-size:14px;color:var(--sky-sub,var(--sub))}
-.next b{color:var(--ink)}
-.count{margin-top:2px;font-size:60px;font-weight:800;letter-spacing:-1px;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--sky-ink,var(--ink))}
-.count small{font-size:24px;font-weight:700;color:var(--sky-sub,var(--sub));letter-spacing:0}
+.next b{color:var(--sky-ink,var(--ink))}
+.count{margin-top:2px;font-size:clamp(42px,7.5vh,60px);font-weight:800;letter-spacing:-1px;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--sky-ink,var(--ink))}
+.count small{font-size:clamp(18px,3vh,24px);font-weight:700;color:var(--sky-sub,var(--sub));letter-spacing:0}
 .count-label{font-size:13px;color:var(--sky-sub,var(--sub));font-weight:600}
 
-.stage-area{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.bubble{position:relative;width:min(100%,420px);background:var(--card);border-radius:18px;padding:12px 18px 14px;font-size:16px;line-height:1.5;
-  box-shadow:0 6px 18px #2f6e9a1f;text-align:center;font-weight:600;min-height:48px;text-wrap:balance}
+.stage-area{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding-top:10px}
+.bubble{position:relative;width:min(100%,420px);background:var(--card);border-radius:18px;padding:9px 16px 10px;font-size:14px;line-height:1.45;
+  box-shadow:0 6px 18px #2f6e9a1f;text-align:center;font-weight:600;min-height:40px;text-wrap:balance}
 .bubble::after{content:"";position:absolute;z-index:-1;left:50%;bottom:-8px;width:16px;height:16px;background:var(--card);transform:translateX(-50%) rotate(45deg);border-radius:3px}
 .bubble.pop{animation:pop .35s ease}
 @keyframes pop{0%{transform:scale(.85);opacity:.4}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
-#plant{width:min(58vw,230px);max-height:34vh;margin-top:12px;cursor:pointer;display:block}
+#plant{width:min(58vw,230px);max-height:30vh;margin-top:12px;cursor:pointer;display:block}
 #plant.bounce{animation:bounce .5s ease}
 @keyframes bounce{0%,100%{transform:translateY(0)}30%{transform:translateY(-10px) scale(1.03)}60%{transform:translateY(2px)}}
 #plant.ring{animation:ring .8s ease 2}
