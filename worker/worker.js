@@ -255,6 +255,9 @@ async function ensureTable(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS stickers (id INTEGER PRIMARY KEY AUTOINCREMENT, link TEXT NOT NULL, from_id TEXT NOT NULL, to_id TEXT NOT NULL, sticker TEXT NOT NULL, at INTEGER NOT NULL)")
   ]);
   try { await env.DB.prepare("ALTER TABLE assigned ADD COLUMN snooze TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}   // 「等等我」延後提醒
+  // 數據概覽：指派任務實際完成的時間、每天喝水次數和時間
+  try { await env.DB.prepare("ALTER TABLE donelog ADD COLUMN at TEXT NOT NULL DEFAULT '{}'").run(); } catch (e) {}
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS daylog (uid TEXT NOT NULL, day TEXT NOT NULL, water INTEGER NOT NULL, goal INTEGER NOT NULL, times TEXT NOT NULL, PRIMARY KEY (uid, day))").run();
   tableReady = true;
 }
 
@@ -528,6 +531,21 @@ function doneToday(row, hid, day) {
   let st = {}; try { st = JSON.parse(row.state); } catch (e) {}
   return ((st.habitDone || {})[hid] || []).filter(k => k.startsWith(day)).map(k => Number(k.slice(11)));
 }
+function atToday(row, hid, day) {   // 今天每個提醒實際完成的分鐘
+  let st = {}; try { st = JSON.parse(row.state); } catch (e) {}
+  const out = {};
+  for (const [k, v] of Object.entries(st.habitAt || {})) { const [d, m, h] = k.split(" "); if (d === day && h === hid) out[m] = v; }
+  return out;
+}
+function waterOf(row, hist = {}) {   // { "2026-12-01": { n, goal, times } }，今天用即時資料
+  const out = { ...hist };
+  if (row) {
+    let s = {}, st = {}; try { s = JSON.parse(row.settings); st = JSON.parse(row.state); } catch (e) {}
+    const d = localNow(row.tz).day;
+    out[d] = st.day === d ? { n: Number(st.count) || 0, goal: slots(s).length, times: st.drinkAt || [] } : { n: 0, goal: slots(s).length, times: [] };
+  }
+  return out;
+}
 function familySummary(fam, rowsById, me) {
   const out = {};
   for (const a of fam.byFrom[me] || []) {
@@ -542,7 +560,11 @@ function familySummary(fam, rowsById, me) {
   }
   return Object.entries(out).map(([who, list]) => `${who}：${list.join("、")}`);
 }
-async function logAssignedDone(env, id, hd) {
+function dayShift(day, n) {   // "2026-12-01" 往前後挪 n 天
+  const [y, m, d] = day.split("-").map(Number), x = new Date(Date.UTC(y, m - 1, d + n));
+  return x.toISOString().slice(0, 10);
+}
+async function logAssignedDone(env, id, hd, ha = {}) {
   const ids = Object.keys(hd).filter(k => k.startsWith("f"));
   if (!ids.length) return;
   const { results } = await env.DB.prepare(`SELECT id FROM assigned WHERE to_id = ? AND id IN (${ids.map(() => "?").join(",")})`).bind(id, ...ids).all();
@@ -550,8 +572,12 @@ async function logAssignedDone(env, id, hd) {
   for (const { id: hid } of results || []) {
     const byDay = {};
     for (const k of hd[hid] || []) { const day = k.slice(0, 10), m = Number(k.slice(11)); if (/^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(m)) (byDay[day] = byDay[day] || []).push(m); }
-    for (const [day, list] of Object.entries(byDay))
-      ops.push(env.DB.prepare("INSERT INTO donelog (hid, day, done) VALUES (?1, ?2, ?3) ON CONFLICT(hid, day) DO UPDATE SET done = ?3").bind(hid, day, JSON.stringify([...new Set(list)])));
+    for (const [day, list] of Object.entries(byDay)) {
+      const at = {};   // 提醒分鐘 → 實際完成分鐘
+      for (const [k, v] of Object.entries(ha)) { const [d, m, h] = k.split(" "); if (d === day && h === hid && list.includes(Number(m))) at[m] = v; }
+      ops.push(env.DB.prepare(`INSERT INTO donelog (hid, day, done, at) VALUES (?1, ?2, ?3, ?4)
+        ON CONFLICT(hid, day) DO UPDATE SET done = ?3, at = CASE WHEN ?4 = '{}' THEN donelog.at ELSE ?4 END`).bind(hid, day, JSON.stringify([...new Set(list)]), JSON.stringify(at)));
+    }
   }
   if (ops.length) await env.DB.batch(ops);
 }
@@ -602,8 +628,16 @@ async function familyApi(action, b, env, h) {
     // 近 7 天的完成紀錄
     const ids = (fam.byFrom[me] || []).map(a => a.id);
     const logs = ids.length ? (await env.DB.prepare(`SELECT * FROM donelog WHERE hid IN (${ids.map(() => "?").join(",")})`).bind(...ids).all()).results || [] : [];
-    const logBy = {};
-    for (const x of logs) { try { (logBy[x.hid] = logBy[x.hid] || {})[x.day] = JSON.parse(x.done); } catch (e) {} }
+    const logBy = {}, atBy = {};
+    for (const x of logs) {
+      try { (logBy[x.hid] = logBy[x.hid] || {})[x.day] = JSON.parse(x.done); } catch (e) {}
+      try { (atBy[x.hid] = atBy[x.hid] || {})[x.day] = JSON.parse(x.at || "{}"); } catch (e) {}
+    }
+    // 家人近 7 天的喝水紀錄（只給能照顧他的人看）
+    const manageIds = mineLinks.filter(l => canManage(l, me)).map(l => otherOf(l, me));
+    const dl = manageIds.length ? (await env.DB.prepare(`SELECT * FROM daylog WHERE uid IN (${manageIds.map(() => "?").join(",")}) AND day >= ?`).bind(...manageIds, dayShift(localNow("Asia/Taipei").day, -8)).all()).results || [] : [];
+    const waterBy = {};
+    for (const x of dl) { let t = []; try { t = JSON.parse(x.times); } catch (e) {} (waterBy[x.uid] = waterBy[x.uid] || {})[x.day] = { n: x.water, goal: x.goal, times: t }; }
     const family = mineLinks.map(l => {
       const other = otherOf(l, me), manage = canManage(l, me), row = rowsById[other];
       const role = l.type === "mutual" ? "mutual" : (l.a === me ? "carer" : "cared");
@@ -612,13 +646,14 @@ async function familyApi(action, b, env, h) {
         link: l.id, role, nick: myNickFor(l, me), name: (fam.users[other] && fam.users[other].name) || "家人",
         push: !!row,
         plant: manage ? plantOf(row) : null,
+        water: manage ? waterOf(row, waterBy[other]) : null,
         today: row ? localNow(row.tz).day : null,
         pokeWait: Math.max(0, Math.ceil((lastPoke + 3600000 - now) / 1000)),
         assigned: manage ? (fam.byFrom[me] || []).filter(a => a.link === l.id).map(a => {
-          const log = { ...(logBy[a.id] || {}) };
-          if (row) { const d = localNow(row.tz).day; log[d] = doneToday(row, a.id, d); }
+          const log = { ...(logBy[a.id] || {}) }, at = { ...(atBy[a.id] || {}) };
+          if (row) { const d = localNow(row.tz).day; log[d] = doneToday(row, a.id, d); at[d] = { ...(at[d] || {}), ...atToday(row, a.id, d) }; }
           const snz = a.snooze && row && a.snooze.day === localNow(row.tz).day ? a.snooze : null;
-          return { id: a.id, paused: a.paused, created: a.created, snooze: snz, ...a.habit, log };
+          return { id: a.id, paused: a.paused, created: a.created, snooze: snz, ...a.habit, log, at };
         }) : []
       };
     });
@@ -860,14 +895,27 @@ async function handle(req, env) {
       }
     }
     const lh = st.lastHabit && typeof st.lastHabit === "object" ? { id: String(st.lastHabit.id || "").slice(0, 24), at: Number(st.lastHabit.at) || 0 } : null;
-    const state = { day: String(st.day || "").slice(0, 10), count: Number(st.count) || 0, lastDrink: Number(st.lastDrink) || 0, habitDone: hd, total: Number(st.total) || 0, lastHabit: lh };
+    const mins = v => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= 0 && n < 1440 ? n : null; };
+    const drinkAt = Array.isArray(st.drinkAt) ? st.drinkAt.map(mins).filter(x => x !== null).slice(-40) : [];
+    const habitAt = {};
+    if (st.habitAt && typeof st.habitAt === "object")
+      for (const [k, v] of Object.entries(st.habitAt).slice(0, 60)) { const m = mins(v); if (m !== null) habitAt[String(k).slice(0, 48)] = m; }
+    const state = { day: String(st.day || "").slice(0, 10), count: Number(st.count) || 0, lastDrink: Number(st.lastDrink) || 0, habitDone: hd, total: Number(st.total) || 0, lastHabit: lh, drinkAt, habitAt };
     let tz = String(b.tz || "Asia/Taipei").slice(0, 64);
     try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch (e) { tz = "Asia/Taipei"; }
     await env.DB.prepare(`INSERT INTO subs (id, sub, settings, state, tz, updated) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
       ON CONFLICT(id) DO UPDATE SET sub = ?2, settings = ?3, state = ?4, tz = ?5, updated = ?6`)
       .bind(b.id, JSON.stringify({ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }),
         JSON.stringify(cleanSettings(b.settings)), JSON.stringify(state), tz, Date.now()).run();
-    await logAssignedDone(env, b.id, hd);
+    await logAssignedDone(env, b.id, hd, habitAt);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(state.day)) {
+      const g = slots(cleanSettings(b.settings)).length;
+      await env.DB.batch([
+        env.DB.prepare(`INSERT INTO daylog (uid, day, water, goal, times) VALUES (?1, ?2, ?3, ?4, ?5)
+          ON CONFLICT(uid, day) DO UPDATE SET water = ?3, goal = ?4, times = ?5`).bind(b.id, state.day, Math.min(state.count, 99), g, JSON.stringify(drinkAt)),
+        env.DB.prepare("DELETE FROM daylog WHERE uid = ? AND day < ?").bind(b.id, dayShift(state.day, -40))
+      ]);
+    }
     return json({ ok: true }, 200, h);
   }
 

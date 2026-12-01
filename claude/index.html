@@ -250,6 +250,34 @@ body{transition:background .8s}
 .stk small{font-size:11.5px;font-weight:800;color:var(--f-ink)}
 .stk.img{background:none;border:0}
 .stk.img b,.stk.img small{visibility:hidden}
+.ftabs{display:flex;gap:6px;background:#ffffffb3;border-radius:14px;padding:4px;margin:0 0 12px}
+.ftabs button{flex:1;border:0;background:none;border-radius:10px;padding:9px 0;font-size:15px;font-weight:800;color:var(--sub)}
+.ftabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px #1a5c8f22}
+.card.stat{padding:14px 16px}
+.sitem{border-top:1px solid #f3e7d8;padding:12px 0 6px}
+.sitem .top{display:flex;align-items:center;justify-content:space-between}
+.sitem .n{font-weight:800;font-size:16px}
+.sitem .pct{font-weight:900;font-size:18px;color:var(--sub)}
+.sitem .pct.ok{color:#2f9a4a}.sitem .pct.part{color:#c98a12}.sitem .pct.miss{color:#d0574a}
+.sitem .sum{font-size:14px;color:var(--sub);margin-top:2px}.sitem .sum b{color:var(--ink);font-size:16px}
+.sitem .sub{font-size:12.5px;color:var(--sub);margin-top:2px;line-height:1.5}
+.bars{display:flex;gap:6px;margin:12px 0 4px}
+.bcol{flex:1;display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--sub)}
+.bcol b{font-size:12px;color:var(--ink);margin-top:3px}.bcol b small{font-weight:600;color:var(--sub)}
+.bwrap{position:relative;width:100%;height:64px;background:#f6f9fc;border-radius:8px;overflow:hidden}
+.bwrap .bar{position:absolute;left:18%;right:18%;bottom:0;border-radius:6px 6px 0 0;background:#8ec5f0}
+.bwrap .bar.task{background:#a9d9b3}.bwrap .bar.full{background:#4cb963}.bwrap .bar.water.full{background:#3d97de}
+.bwrap .goal{position:absolute;left:6%;right:6%;border-top:2px dashed #c9d6e2}
+.strip{margin-top:10px}
+.srow,.axis{display:flex;align-items:center;gap:8px;min-height:20px}
+.srow>span,.axis>span{width:34px;flex:none;font-size:11px;color:var(--sub)}
+.srow .line,.axis>div{position:relative;flex:1;height:14px}
+.srow .line::before{content:"";position:absolute;left:0;right:0;top:6px;border-top:1px solid #e3ebf2}
+.axis i{position:absolute;transform:translateX(-50%);font-style:normal;font-size:10px;color:#9fb2c2}
+.srow .dot,.srow .ring{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%}
+.srow .dot{background:#3d97de}.srow .dot.task{background:#2f9a4a}
+.srow .ring{border:2px solid #c98a12;box-sizing:border-box}
+.srow em,.axis em{font-style:normal;font-size:11px;color:#2f9a4a;font-weight:700;min-width:38px;flex:none;text-align:right;white-space:nowrap}
 .stkgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0 4px}
 .stkgrid button{padding:0;background:none}
 .stkgrid button:active{transform:scale(.92)}
@@ -906,7 +934,7 @@ const nowMin = () => { const d=new Date(); return d.getHours()*60+d.getMinutes()
 const pick = a => a[Math.floor(Math.random()*a.length)];
 const $ = s => document.querySelector(s);
 
-function freshState(){ return { day:dayKey(), count:0, total:0, streak:0, lastFired:-1, lastDrink:0, lastSit:-1, stood:"", habitDone:{}, habitFired:{} }; }
+function freshState(){ return { day:dayKey(), count:0, total:0, streak:0, lastFired:-1, lastDrink:0, lastSit:-1, stood:"", habitDone:{}, habitFired:{}, drinkAt:[], habitAt:{} }; }
 function load(){
   try{
     const j = JSON.parse(localStorage.getItem(LS_KEY));
@@ -965,7 +993,8 @@ async function syncNow(keepalive){
                   sitOn:s.sitOn, sitMode:s.sitMode, sitInterval:s.sitInterval, sitStart:s.sitStart, sitEnd:s.sitEnd,
                   sitTimes:s.sitTimes, sitDays:s.sitDays,
                   habits:(s.habits||[]).map(h => ({ id:h.id, name:h.name, emoji:h.emoji, on:h.on, days:h.days, times:h.times, lines:h.lines })) },
-      state: { day:st.day, count:st.count, lastDrink:st.lastDrink, habitDone:todayDone(), total:st.total, lastHabit:st.lastHabit || null }
+      state: { day:st.day, count:st.count, lastDrink:st.lastDrink, habitDone:todayDone(), total:st.total, lastHabit:st.lastHabit || null,
+              drinkAt:(st.drinkAt || []).slice(-40), habitAt:todayAt() }
     }, keepalive);
   }catch(e){ console.warn("sync failed", e); }
 }
@@ -1078,6 +1107,12 @@ function todayDone(){
   }
   return out;
 }
+// 實際按下完成的時間（分鐘），給家人的數據概覽用
+function todayAt(){
+  const out = {}, today = dayKey();
+  for (const [k, v] of Object.entries(data.state.habitAt || {})) if (k.startsWith(today)) out[k] = v;
+  return out;
+}
 const isDone = (h, m) => ((data.state.habitDone || {})[h.id] || []).includes(habitKey(h, m));
 function habitStatus(h){
   const all = habitSlots(h), n = nowMin();
@@ -1116,6 +1151,8 @@ function rollover(){
   data.state.lastSit = -1;
   data.state.habitFired = {};
   data.state.habitDone = todayDone();
+  data.state.drinkAt = [];
+  data.state.habitAt = todayAt();
   save();
   say(pick(LINES.morning));
 }
@@ -1474,9 +1511,10 @@ function renderChips(){
 let undoSnap = null, toastTimer = null;
 function drink(){
   const s = data.state;
-  undoSnap = { count:s.count, total:s.total, lastDrink:s.lastDrink };
+  undoSnap = { count:s.count, total:s.total, lastDrink:s.lastDrink, drinkAt:[...(s.drinkAt || [])] };
   const before = stageOf(s.total);
   s.count++; s.total++; s.lastDrink = Date.now();
+  s.drinkAt = [...(s.drinkAt || []), nowMin()].slice(-40);
   save();
   cheerUntil = Date.now() + 2500;
   const after = stageOf(s.total), G = goal();
@@ -1499,8 +1537,10 @@ function markHabit(h){
   const slot = all.find(m => m <= n && !isDone(h, m)) ?? all.find(m => !isDone(h, m));
   if (slot === undefined){ say(hl(h, "done")); return; }   // 今天都做完了
   s.habitDone = todayDone();
-  undoSnap = { total:s.total, habitDone:JSON.parse(JSON.stringify(s.habitDone)) };
+  s.habitAt = todayAt();
+  undoSnap = { total:s.total, habitDone:JSON.parse(JSON.stringify(s.habitDone)), habitAt:{ ...s.habitAt } };
   (s.habitDone[h.id] = s.habitDone[h.id] || []).push(habitKey(h, slot));
+  s.habitAt[`${habitKey(h, slot)} ${h.id}`] = nowMin();   // 「日期 提醒分鐘 習慣id」→ 實際完成的分鐘
   s.lastHabit = { id:h.id, at:Date.now() };
   const before = stageOf(s.total); s.total++;
   save();
@@ -1824,6 +1864,7 @@ function stkHTML(id){
   return `<span class="stk${img ? " img" : ""}">${img ? `<img src="stickers/${id}.webp" alt="${s.label}">` : ""}<b>${s.emo}</b><small>${s.label}</small></span>`;
 }
 let famStkOpen = false;
+let famTab = "home";   // 家園的分頁：home=家人、stats=數據
 function stickerPop(x, who){
   $("#stkPopIn").innerHTML = stkHTML(x.sticker) + `<div class="who">${esc(who)} 傳來的</div>`;
   const el = $("#stkPop"); el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
@@ -1924,6 +1965,63 @@ function habitToday(a, f){
   if (due.some(m => !done.includes(m))) return { cls:"miss", text:`還沒做（${done.length}/${slots.length}）` };
   return { cls:"wait", text: done.length ? `${done.length}/${slots.length}` : `${fmt(slots.find(m => m > n))} 提醒` };
 }
+/* ---------- 家園・數據概覽：每位家人近 7 天的喝水和指派任務 ---------- */
+function famStatsHTML(list){
+  const fs = list.filter(f => f.role !== "cared");
+  if (!fs.length) return `<div class="card" style="padding:18px 16px"><p class="note" style="margin:0">你照顧的家人才會出現在這裡。邀請家人並選「我照顧他」或「互相照顧」，就能看到他的喝水和任務紀錄。</p></div>`;
+  return fs.map(f => {
+    const name = esc(f.nick || f.name), days = famDayList(f.today);
+    let html = `<div class="card stat"><div class="fhead"><span class="nick">${name}</span><span class="grow" style="flex:1"></span><span class="badge">近 7 天</span></div>`;
+    if (!f.push) html += `<p class="note">${name}還沒開推播，伺服器收不到他的紀錄。</p>`;
+    // 喝水
+    const w = f.water || {};
+    const wd = days.map(d => { const x = w[d.key]; return { d, done:x ? x.n : null, due:x ? x.goal : null, dots:x ? (x.times || []) : [], rings:[] }; });
+    const rec = wd.filter(x => x.done !== null);
+    html += statItem("💧 喝水", rec.length ? "" : "從現在開始記錄，明天起就有每天的資料", wd, "water");
+    // 指派任務
+    (f.assigned || []).forEach(a => {
+      const slotsOf = [...new Set(a.times.map(toMin))].sort((x, y) => x - y);
+      const rows = days.map(d => {
+        const before = a.created && d.key < dayKey(new Date(a.created));
+        const on = (a.days || []).includes(d.wd) && !before;
+        const done = (a.log && a.log[d.key]) || [], at = (a.at && a.at[d.key]) || {};
+        const dots = Object.values(at).map(Number);
+        const late = Object.entries(at).map(([m, v]) => Number(v) - Number(m));
+        return { d, done:on ? Math.min(done.length, slotsOf.length) : (done.length || null), due:on ? slotsOf.length : 0, dots, rings:on ? slotsOf : [], late };
+      });
+      const late = rows.flatMap(r => r.late || []);
+      let sub = `${a.days.length === 7 ? "每天" : "每週" + [1,2,3,4,5,6,0].filter(d => a.days.includes(d)).map(d => "日一二三四五六"[d]).join("、")} ${a.times.join("、")}${a.paused ? "・已暫停" : ""}`;
+      if (late.length){
+        const avg = Math.round(late.reduce((x, y) => x + y, 0) / late.length);
+        sub += `<br>平均${avg > 0 ? `比提醒晚 ${fmtDur(avg)}` : avg < 0 ? `比提醒早 ${fmtDur(-avg)}` : "準時"}完成`;
+      }
+      html += statItem(`${a.emoji ? a.emoji + " " : ""}${esc(a.name)}`, sub, rows, "task");
+    });
+    if (!(f.assigned || []).length) html += `<p class="note" style="margin:8px 0 0">還沒幫${name}設任務，到「家人」分頁按「幫他設提醒」。</p>`;
+    return html + `</div>`;
+  }).join("") + `<p class="note" style="text-align:center;margin:4px 0 16px">● 實際完成時間　○ 提醒時間<br>完成時間從這一版開始記錄，之前的紀錄只有次數</p>`;
+}
+const fmtDur = m => m >= 60 ? `${Math.floor(m / 60)} 小時${m % 60 ? ` ${m % 60} 分` : ""}` : `${m} 分鐘`;
+function statItem(title, sub, rows, kind){
+  const done = rows.reduce((x, r) => x + (r.done || 0), 0), due = rows.reduce((x, r) => x + (r.due || 0), 0);
+  const pct = due ? Math.round(Math.min(done, due) / due * 100) : null;
+  const cls = pct === null ? "" : pct >= 80 ? "ok" : pct >= 50 ? "part" : "miss";
+  const max = Math.max(1, ...rows.map(r => Math.max(r.done || 0, r.due || 0)));
+  const bars = rows.map(r => {
+    const h = (r.done || 0) / max * 100, g = r.due ? r.due / max * 100 : null;
+    const full = r.due && r.done >= r.due;
+    return `<div class="bcol"><div class="bwrap">${g !== null ? `<i class="goal" style="bottom:${g}%"></i>` : ""}<i class="bar ${kind}${full ? " full" : ""}" style="height:${r.done === null ? 0 : Math.max(h, r.done ? 4 : 0)}%"></i></div>
+      <b>${r.done === null ? "–" : r.done}${r.due ? `<small>/${r.due}</small>` : ""}</b><span>${r.d.label}</span></div>`;
+  }).join("");
+  const strip = rows.map(r => `<div class="srow"><span>${r.d.label === "今" ? "今天" : r.d.key.slice(5).replace("-", "/")}</span><div class="line">
+      ${(r.rings || []).map(m => `<i class="ring" style="left:${m / 14.4}%" title="提醒 ${fmt(m)}"></i>`).join("")}
+      ${(r.dots || []).map(m => `<i class="dot ${kind}" style="left:${m / 14.4}%" title="${fmt(m)}"></i>`).join("")}</div>
+      ${kind === "task" ? `<em>${[...(r.dots || [])].sort((x, y) => x - y).map(fmt).join(" ")}</em>` : ""}</div>`).join("");
+  return `<div class="sitem"><div class="top"><span class="n">${title}</span><span class="pct ${cls}">${pct === null ? "—" : pct + "%"}</span></div>
+    <div class="sum">近 7 天完成 <b>${done}</b> 次${due ? `，應完成 ${due} 次` : ""}</div>${sub ? `<div class="sub">${sub}</div>` : ""}
+    <div class="bars">${bars}</div>
+    <div class="strip"><div class="axis"><span></span><div><i style="left:0">0</i><i style="left:25%">6</i><i style="left:50%">12</i><i style="left:75%">18</i><i style="left:100%">24</i></div>${kind === "task" ? "<em></em>" : ""}</div>${strip}</div></div>`;
+}
 function famRender(){
   const box = $("#famBody");
   if (!pushReady() || !pushOn()){
@@ -1945,9 +2043,15 @@ function famRender(){
     return;
   }
   const list = fam.family || [];
+  const tabs = `<div class="ftabs"><button data-tab="home" class="${famTab === "home" ? "on" : ""}">🏡 家人</button><button data-tab="stats" class="${famTab === "stats" ? "on" : ""}">📊 數據</button></div>`;
+  if (famTab === "stats"){
+    box.innerHTML = tabs + famStatsHTML(list);
+    document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { famTab = b.dataset.tab; famForm = null; famStkOpen = false; famRender(); });
+    return;
+  }
   if (famSel && !list.some(f => f.link === famSel)) famSel = null;
   if (!famSel && list.length) famSel = list[0].link;
-  let html = `<div class="garden">`;
+  let html = tabs + `<div class="garden">`;
   if (!list.length) html += `<div class="empty">花園還空空的<br>邀請第一位家人一起種吧 🌷</div>`;
   list.forEach(f => {
     const pl = f.plant, st = pl ? stageOf(pl.total) : 1, md = pl && pl.owe > 0 ? "thirsty" : "happy";
@@ -2055,6 +2159,7 @@ function famFormHTML(){
 }
 const inviteURL = code => location.origin + location.pathname.replace(/index\.html$/, "") + "?invite=" + code;
 function famBind(f){
+  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { famTab = b.dataset.tab; famForm = null; famStkOpen = false; famRender(); });
   const B = (sel, fn, ev = "click") => { const el = $(sel); if (el) el.addEventListener(ev, fn); };
   document.querySelectorAll(".gplant").forEach(b => b.onclick = () => { famSel = b.dataset.link; famForm = null; famRender(); });
   document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
