@@ -83,18 +83,18 @@ body{transition:background .8s}
 .iconbtn{width:40px;height:40px;border-radius:50%;background:#ffffffb3;display:grid;place-items:center}
 .iconbtn svg{width:22px;height:22px;stroke:var(--ink)}
 .next{margin-top:14px;font-size:14px;color:var(--sky-sub,var(--sub))}
-.next b{color:var(--ink)}
-.count{margin-top:2px;font-size:60px;font-weight:800;letter-spacing:-1px;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--sky-ink,var(--ink))}
-.count small{font-size:24px;font-weight:700;color:var(--sky-sub,var(--sub));letter-spacing:0}
+.next b{color:var(--sky-ink,var(--ink))}
+.count{margin-top:2px;font-size:clamp(42px,7.5vh,60px);font-weight:800;letter-spacing:-1px;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--sky-ink,var(--ink))}
+.count small{font-size:clamp(18px,3vh,24px);font-weight:700;color:var(--sky-sub,var(--sub));letter-spacing:0}
 .count-label{font-size:13px;color:var(--sky-sub,var(--sub));font-weight:600}
 
-.stage-area{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.bubble{position:relative;width:min(100%,420px);background:var(--card);border-radius:18px;padding:12px 18px 14px;font-size:16px;line-height:1.5;
-  box-shadow:0 6px 18px #2f6e9a1f;text-align:center;font-weight:600;min-height:48px;text-wrap:balance}
+.stage-area{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding-top:10px}
+.bubble{position:relative;width:min(100%,420px);background:var(--card);border-radius:18px;padding:9px 16px 10px;font-size:14px;line-height:1.45;
+  box-shadow:0 6px 18px #2f6e9a1f;text-align:center;font-weight:600;min-height:40px;text-wrap:balance}
 .bubble::after{content:"";position:absolute;z-index:-1;left:50%;bottom:-8px;width:16px;height:16px;background:var(--card);transform:translateX(-50%) rotate(45deg);border-radius:3px}
 .bubble.pop{animation:pop .35s ease}
 @keyframes pop{0%{transform:scale(.85);opacity:.4}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
-#plant{width:min(58vw,230px);max-height:34vh;margin-top:12px;cursor:pointer;display:block}
+#plant{width:min(58vw,230px);max-height:30vh;margin-top:12px;cursor:pointer;display:block}
 #plant.bounce{animation:bounce .5s ease}
 @keyframes bounce{0%,100%{transform:translateY(0)}30%{transform:translateY(-10px) scale(1.03)}60%{transform:translateY(2px)}}
 #plant.ring{animation:ring .8s ease 2}
@@ -353,6 +353,60 @@ input[type=text]{width:140px;text-align:right}
 .hcard .foot .del{background:#fdecec;color:#d33b3b;flex:0 0 auto;padding:9px 14px}
 .status.ok{color:#2b9a48}.status.no{color:var(--warn)}
 
+/* ---------- 植物精靈（物種、圖鑑、夥伴） ---------- */
+#plant{aspect-ratio:376/480;height:auto;position:relative}
+#plant img{width:100%;height:100%;display:block;pointer-events:none;transform-origin:50% 92%;animation:gsway 4.5s ease-in-out infinite;-webkit-user-drag:none}
+@keyframes gsway{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}
+#plant.thirsty img{animation-duration:7s;filter:saturate(.6) brightness(.96)}
+#plant.sleepy img{filter:brightness(.88) saturate(.85)}
+.buddy{position:absolute;bottom:calc(var(--ry,24px) * .55);left:calc(50% - min(58vw,230px) * .5 - min(30vw,124px) * .55);width:min(32vw,130px);padding:0;background:none;border:0;z-index:2;-webkit-tap-highlight-color:transparent}
+.buddy img{width:100%;display:block;transform-origin:50% 100%;animation:petBreathe 3s ease-in-out infinite;pointer-events:none}
+.buddy.hop img{animation:petHop .65s ease}
+.codex-link{display:inline-block;margin-top:6px;font-size:12.5px;font-weight:800;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:3px 12px}
+.codex-link[hidden]{display:none}
+#plantSeed{background:#2b9a48;color:#fff;margin-right:4px}
+#codex{position:fixed;inset:0;z-index:6;background:#f4f8f2;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  transform:translateX(-100%);transition:transform .35s ease;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 32px)}
+#codex.open{transform:translateX(0)}
+#codex .s-head{background:#f4f8f2}
+.cx-buddy{display:flex;align-items:center;gap:12px;padding:10px 0}
+.cx-buddy img{width:76px;flex:0 0 auto}
+.cx-buddy b{font-size:17px}
+.bag{display:flex;flex-wrap:wrap;gap:6px;padding:10px 0 4px}
+.bag img{width:40px;height:40px}
+.bag .empty{width:40px;height:40px;border-radius:50%;border:2px dashed #cfe0d0}
+.cx-sp{padding:12px 16px 8px}
+.cx-sp .hd{display:flex;align-items:center;gap:8px}
+.cx-sp .hd b{font-size:17px}
+.tag{font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 8px;background:#eef4f9;color:var(--sub)}
+.tag.fest{background:#fde8e4;color:#d0483a}
+.tag.n{background:#e7f6ea;color:#2b9a48}
+.cx-sp .cnt{margin-left:auto;font-size:13px;color:var(--sub);font-weight:700}
+.forms{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.forms button{position:relative;background:#f6faf6;border-radius:12px;padding:4px 2px 6px;display:flex;flex-direction:column;align-items:center}
+.forms img{width:100%;max-width:96px;aspect-ratio:376/480}
+.forms .lock img{filter:brightness(0) opacity(.18)}
+.forms span{font-size:12.5px;font-weight:700;color:var(--ink)}
+.forms .lock span{color:var(--sub)}
+.forms .sh{position:absolute;top:4px;right:6px;font-size:13px}
+.forms .hint{font-size:10.5px;color:var(--warn);line-height:1.3;text-align:center;padding:0 2px}
+.cx-btns{display:flex;gap:8px;margin:10px 0 4px}
+.cx-btns button{flex:1;padding:9px;border-radius:10px;font-weight:700;font-size:14px;background:var(--accent-soft);color:var(--accent)}
+.cx-btns button.on{background:var(--accent);color:#fff}
+.cx-soon{display:flex;gap:10px;flex-wrap:wrap;padding:12px 0}
+.cx-soon div{flex:1;min-width:90px;text-align:center;background:#f6faf6;border-radius:12px;padding:14px 4px;font-weight:800;color:var(--sub);font-size:14px}
+#wake{position:fixed;inset:0;z-index:40;background:#0f2a1fcc;display:none;align-items:center;justify-content:center;padding:24px}
+#wake.show{display:flex}
+#wake .box{background:#fffdf6;border-radius:24px;padding:18px 18px 16px;width:min(92vw,360px);text-align:center;animation:pop .45s ease}
+#wake .t{font-size:20px;font-weight:800}
+#wake .s{font-size:14px;color:var(--sub);margin-top:4px;line-height:1.5}
+#wake img{width:min(62vw,220px);margin:-18px auto -4px;display:block;animation:wakeIn 1.1s ease}
+@keyframes wakeIn{0%{filter:brightness(0) opacity(.3);transform:scale(.85)}55%{filter:brightness(1.6);transform:scale(1.05)}100%{filter:none;transform:scale(1)}}
+#wake .shiny{display:inline-block;margin-top:6px;background:linear-gradient(90deg,#ffe36e,#ff9ecb,#9ed8ff);color:#5a3d00;font-weight:900;border-radius:999px;padding:3px 12px;font-size:13px}
+#devbar{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 64px);z-index:30;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+#devbar .pv{font-size:11px;font-weight:800;color:#fff;background:#e76f51;border-radius:8px;padding:2px 8px}
+#devbar button{font-size:11.5px;font-weight:700;background:#ffffffe6;color:#2a4a3a;border-radius:8px;padding:4px 8px;box-shadow:0 2px 6px #0002}
+#devbar.min button{display:none}
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
 }
@@ -578,13 +632,16 @@ input[type=text]{width:140px;text-align:right}
     <div class="bubble" id="bubble"></div>
     <div class="yard" id="yard">
       <div class="floor" id="floor"></div>
-      <svg id="plant" viewBox="0 -30 200 245" role="img" aria-label="小植物"></svg>
+      <div id="plant" role="img" aria-label="小植物"></div>
+      <button class="buddy" id="buddy" aria-label="首頁夥伴" hidden><img alt=""></button>
       <button class="pet" id="petY" aria-label="小黃雞"><span class="shadow"></span><span class="lie"><span class="body"><img src="pets/chick-yellow.webp" alt=""></span></span><span class="zz">Z</span><span class="zz z2">z</span><span class="zz z3">Z</span></button>
       <button class="pet" id="petW" aria-label="小白雞"><span class="shadow"></span><span class="lie"><span class="body"><img src="pets/chick-white.webp" alt=""><img class="slp" src="pets/chick-white-sleep.webp" alt=""></span></span><span class="zz">Z</span><span class="zz z2">z</span><span class="zz z3">Z</span></button>
     </div>
     <div class="plant-meta">
       <div id="plantInfo"></div>
       <div class="bar"><i id="plantBar"></i></div>
+      <button class="codex-link" id="plantSeed" hidden>🌱 播下新種子</button>
+      <button class="codex-link" id="openCodex">📖 圖鑑・種子袋</button>
     </div>
     <div class="habits" id="habitChips"></div>
   </div>
@@ -607,6 +664,15 @@ input[type=text]{width:140px;text-align:right}
   </div>
 </section>
 
+<!-- ---------- 圖鑑 ---------- -->
+<section id="codex" aria-label="圖鑑">
+  <div class="s-wrap">
+    <div class="s-head"><h1>圖鑑</h1><button class="done" id="closeCodex">完成</button></div>
+    <div id="codexBody"></div>
+  </div>
+</section>
+<!-- ---------- 開花醒來 ---------- -->
+<div id="wake" role="dialog" aria-label="植物醒來了"><div class="box" id="wakeBox"></div></div>
 <!-- ---------- 家人任務的回覆選單 ---------- -->
 <div id="actSheet" role="dialog" aria-label="回覆家人"><div class="box" id="actBox"></div></div>
 <!-- ---------- 收到貼圖時跳出來 ---------- -->
@@ -914,7 +980,10 @@ const STAGES = [
 ];
 
 /* ================== 資料 ================== */
-const LS_KEY = "hoshuila-v1";
+// 預覽版（preview.html）：資料跟正式版分開，不同步伺服器，不裝 service worker
+const PREVIEW = /preview\.html$/.test(location.pathname);
+const LS_KEY = PREVIEW ? "hoshuila-preview" : "hoshuila-v1";
+if (PREVIEW){ try{ if (!localStorage.getItem(LS_KEY) && localStorage.getItem("hoshuila-v1")) localStorage.setItem(LS_KEY, localStorage.getItem("hoshuila-v1")); }catch(e){} }
 const DEFAULTS = {
   mode:"interval", interval:90, startAt:"08:00",
   times:["08:30","10:30","12:30","15:00","17:00","19:30"],
@@ -934,12 +1003,12 @@ const nowMin = () => { const d=new Date(); return d.getHours()*60+d.getMinutes()
 const pick = a => a[Math.floor(Math.random()*a.length)];
 const $ = s => document.querySelector(s);
 
-function freshState(){ return { day:dayKey(), count:0, total:0, streak:0, lastFired:-1, lastDrink:0, lastSit:-1, stood:"", habitDone:{}, habitFired:{}, drinkAt:[], habitAt:{} }; }
+function freshState(){ return { day:dayKey(), count:0, total:0, streak:0, lastFired:-1, lastDrink:0, lastSit:-1, stood:"", habitDone:{}, habitFired:{}, drinkAt:[], habitAt:{}, stoodN:0 }; }
 function load(){
   try{
     const j = JSON.parse(localStorage.getItem(LS_KEY));
     if (j){
-      const d = { settings:{...structuredClone(DEFAULTS), ...j.settings}, state:{...freshState(), ...j.state} };
+      const d = { settings:{...structuredClone(DEFAULTS), ...j.settings}, state:{...freshState(), ...j.state}, garden:j.garden || null };
       d.settings.habits = (d.settings.habits || []).map(h => ({ lines:{remind:[],overdue:[],done:[]}, days:[0,1,2,3,4,5,6], times:["21:00"], on:true, ...h, emoji: h.emoji === "📌" ? "" : (h.emoji || "") }));
       return d;
     }
@@ -954,7 +1023,7 @@ function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(data)); }catch
 const PUSH_API = "https://drink-water-push.jason8485good.workers.dev";
 const PUSH_KEY = "hoshuila-push";   // "1" = 已開啟推播
 const pushReady = () => !PUSH_API.includes("YOUR-NAME");
-const pushOn = () => { try{ return localStorage.getItem(PUSH_KEY) === "1"; }catch(e){ return false; } };
+const pushOn = () => { if (PREVIEW) return false; try{ return localStorage.getItem(PUSH_KEY) === "1"; }catch(e){ return false; } };
 function deviceId(){
   let id = null;
   try{ id = localStorage.getItem("hoshuila-id"); }catch(e){}
@@ -1145,6 +1214,8 @@ function rollover(){
   const y = new Date(); y.setDate(y.getDate()-1);
   const met = data.state.count >= goal() && goal() > 0;
   data.state.streak = (data.state.day === dayKey(y) && met) ? data.state.streak + 1 : 0;
+  gardenLogDay();
+  data.state.stoodN = 0;
   data.state.day = today;
   data.state.count = 0;
   data.state.lastFired = -1;
@@ -1418,6 +1489,299 @@ function plantSVG(stage, mood, deco = {}){
     ${deco.side === "bird" ? decoSVG("bird") : ""}`;
 }
 
+/* ================== 植物精靈：物種、成長、開花、圖鑑 ================== */
+const SPECIES = {
+  tea:       { name:"茶芽精",   rare:"普通" },
+  succulent: { name:"多肉團子", rare:"普通" },
+  hydrangea: { name:"繡球球",   rare:"普通" },
+  narcissus: { name:"氣泡水仙", rare:"普通" },
+  xmas:      { name:"紅鈴寶",   rare:"聖誕節限定", fest:"xmas",    icon:"seedicon_xmas",     from:"2026-12-22" },
+  firework:  { name:"煙花草",   rare:"跨年限定",   fest:"newyear", icon:"seedicon_firework", from:"2026-12-29" },
+  nian:      { name:"年炮炮",   rare:"春節限定",   fest:"cny",     icon:"seedicon_nian",     from:"2027-02-03" }
+};
+const COMMON = ["tea","succulent","hydrangea","narcissus"];
+// 節日精靈在節日前兩天才登場（from），之後就一直留在圖鑑；已經拿到的（測試工具送的也算）一律顯示
+function spShown(sp){
+  const info = SPECIES[sp], g = data.garden;
+  if (!info.from || dayKey() >= info.from) return true;
+  return !!(g && (g.codex[sp] || g.bag.includes(sp) || g.cur.sp === sp || (g.buddy && g.buddy.sp === sp)));
+}
+const FEST_SEED = { xmas:"xmas", newyear:"firework", cny:"nian" };
+const COMING = ["珍奶草","月下桂","蝶蘭仙"];
+const FORMS = [["normal","普通"],["lush","茂盛"],["stretch","舒展"],["regular","規律"],["diligent","勤勉"],["drought","乾旱"]];
+const FORM_NAME = Object.fromEntries(FORMS);
+const FORM_HINT = {
+  normal:"什麼都沒特別達到時開出來",
+  lush:"喝水達標的天數有八成以上",
+  stretch:"久坐提醒後，七成以上有起來動",
+  regular:"提醒後 30 分鐘內喝水，七成以上",
+  diligent:"自訂習慣完成八成以上",
+  drought:"十天裡喝水達標不到三天"
+};
+const GSTAGES = [
+  { name:"種子", day:0, img:"seed" }, { name:"發芽", day:1, img:"sprout" },
+  { name:"長葉", day:4, img:"leaf" }, { name:"花苞", day:7, img:"bud" }
+];
+const BLOOM_DAY = 10, SHINY_RATE = 1/20, BAG_MAX = 10;
+const BUDDY_LINES = {
+  tea:["年輕人要多喝水，身體是自己的。","坐那麼久，腰不要啦？起來走走。","喝口熱的，慢慢來，不急。"],
+  succulent:["喝水喔……好啦，等我躺完這一秒。","你乾成這樣，連我這個多肉都看不下去了。","起來動一動啦，不然你會比我還像一株植物。"],
+  hydrangea:["你今天都沒喝水……我好難過……算了，喝一口就原諒你！","你起來動一動了耶！我好感動，我要哭了！","哼，不理你了。……你喝了嗎？喝了我就理你。"],
+  narcissus:["喝水是為了保持美貌，你也該為自己的臉負責一下。","坐那麼久，你的姿勢已經不美了，起來。","今天喝夠了？嗯，勉強配得上站在我旁邊。"],
+  xmas:["派對開始！第一杯先乾……水！","整天坐著不動？起來跳舞啦！叮噹叮噹！","你喝完這杯，我就搖鈴幫你慶祝。"],
+  firework:["倒數 3、2、1——喝水！","離今天的目標還差幾杯，倒數開始！","坐太久了！起來倒數 10 下伸展！"],
+  nian:["吼！再不喝水我就要吃掉你……的年糕喔！","坐那麼久不動？本獸命令你站起來！……腰還好嗎？","哼，今天有喝夠水，算你厲害。"]
+};
+const plantImg = (sp, key, shiny) => `plants/${sp}_${key}${shiny ? "_shiny" : ""}.webp`;
+const keyToNo = k => dayNo(+k.slice(0,4), +k.slice(5,7), +k.slice(8,10));
+const noToKey = n => { const d = new Date(n * 86400000); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`; };
+const todayNo = () => keyToNo(dayKey());
+
+function newPlant(sp){ return { sp, planted:dayKey(), from:dayKey(), log:{}, stage:0 }; }
+function garden(){
+  if (data.garden && data.garden.cur) return data.garden;
+  // 第一次：現有的植物算成第一顆種子，保留目前的成長進度（換算成天數），物種從普通種隨機給
+  const old = stageOf(data.state.total || 0);
+  const days = [0,1,2,4,5,7,8][old] || 0;
+  const cur = newPlant(pick(COMMON));
+  cur.planted = noToKey(todayNo() - days);
+  cur.stage = gStageOf(days);
+  data.garden = { cur, bag:[], codex:{}, buddy:null, fest:{}, wake:null, blooms:0 };
+  return data.garden;
+}
+const gDays = (cur = garden().cur) => Math.max(0, todayNo() - keyToNo(cur.planted));
+function gStageOf(d){ let i = 0; GSTAGES.forEach((s,k) => { if (d >= s.day) i = k; }); return i; }
+
+// 一天結束時，把這天的紀錄存進目前這株植物
+function gardenLogDay(){
+  const st = data.state, s = data.settings, g = garden();
+  if (!st.day || keyToNo(st.day) < keyToNo(g.cur.from)) return;
+  const d = new Date(+st.day.slice(0,4), +st.day.slice(5,7) - 1, +st.day.slice(8,10), 12);
+  const ws = slots(s), mins = st.drinkAt || [];
+  const onTime = ws.filter(m => mins.some(x => x >= m && x <= m + NAG)).length;
+  const sitTotal = sitSlots(s, d).length;
+  let hDone = 0, hTotal = 0;
+  allHabits(s).forEach(h => {
+    const n = habitSlots(h, s, d).length; if (!n) return;
+    hTotal += n;
+    hDone += Math.min(n, ((st.habitDone || {})[h.id] || []).filter(k => k.startsWith(st.day)).length);
+  });
+  g.cur.log[st.day] = { met: ws.length > 0 && st.count >= ws.length ? 1 : 0, w:[onTime, ws.length], s:[Math.min(st.stoodN || 0, sitTotal), sitTotal], h:[hDone, hTotal] };
+}
+// 依這株植物到昨天為止的紀錄，算出符合哪些型態
+function qualify(cur = garden().cur){
+  const a = keyToNo(cur.from), b = Math.min(todayNo() - 1, keyToNo(cur.planted) + BLOOM_DAY - 1);
+  const N = b - a + 1;
+  if (N <= 0) return { drought:false, list:[] };
+  let met = 0; const sum = { w:[0,0], s:[0,0], h:[0,0] };
+  for (let n = a; n <= b; n++){
+    const l = cur.log[noToKey(n)]; if (!l) continue;
+    met += l.met; ["w","s","h"].forEach(k => { sum[k][0] += l[k][0]; sum[k][1] += l[k][1]; });
+  }
+  if (met / N < .3) return { drought:true, list:[] };
+  const list = [];
+  if (met / N >= .8) list.push("lush");
+  if (sum.s[1] && sum.s[0] / sum.s[1] >= .7) list.push("stretch");
+  if (sum.w[1] && sum.w[0] / sum.w[1] >= .7) list.push("regular");
+  if (sum.h[1] && sum.h[0] / sum.h[1] >= .8) list.push("diligent");
+  return { drought:false, list };
+}
+function bloomDayOf(cur){
+  if (cur.bloomAt) return cur.bloomAt;
+  if (gDays(cur) < 8) return BLOOM_DAY;
+  const q = qualify(cur);   // 第 8 天結算：符合越多，越早開花
+  cur.bloomAt = q.drought ? BLOOM_DAY : q.list.length >= 2 ? 8 : q.list.length === 1 ? 9 : BLOOM_DAY;
+  return cur.bloomAt;
+}
+function bloom(){
+  const g = garden(), cur = g.cur, q = qualify(cur);
+  const form = q.drought ? "drought" : (q.list.length ? pick(q.list) : "normal");
+  const shiny = Math.random() < SHINY_RATE;
+  const c = g.codex[cur.sp] = g.codex[cur.sp] || { forms:{}, shiny:{} };
+  const isNew = !c.forms[form] && !(shiny && c.shiny[form]);
+  (shiny ? c.shiny : c.forms)[form] = (shiny ? c.shiny : c.forms)[form] || dayKey();
+  g.blooms = (g.blooms || 0) + 1;
+  cur.bloomed = { form, shiny, day:dayKey() };   // 開花後留在盆栽裡，等使用者自己決定要不要播新種子
+  g.wake = { sp:cur.sp, form, shiny, isNew };
+  save();
+}
+// 播下新種子：開好的精靈回到圖鑑；還沒有夥伴的話，它就搬到盆栽旁邊當夥伴
+function plantNewSeed(){
+  const g = garden(), cur = g.cur; if (!cur.bloomed) return;
+  const name = SPECIES[cur.sp].name, toBuddy = !g.buddy;
+  if (!confirm(toBuddy ? `播下新種子後，${name}會搬到盆栽旁邊當你的首頁夥伴。要播種嗎？` : `播下新種子後，${name}會回到圖鑑裡（隨時可以設成首頁夥伴）。要播種嗎？`)) return;
+  if (toBuddy) g.buddy = { sp:cur.sp, shiny:cur.bloomed.shiny };
+  g.cur = newPlant(g.bag.length ? g.bag.shift() : pick(COMMON));
+  save(); lastPlantKey = ""; render();
+  if ($("#codex").classList.contains("open")) renderCodex();
+  say("新的種子種下去了，這次會長出什麼呢？🌱"); rain("🌱");
+}
+// 節日當天打開 App 就送一顆節日種子（每年一次）
+function festGift(){
+  const f = festOf(new Date()), sp = FEST_SEED[f];
+  if (!sp) return;
+  const d = new Date(), g = garden();
+  const key = `${f}-${f === "newyear" && d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear()}`;
+  if (g.fest[key]) return;
+  g.fest[key] = 1;
+  g.bag.unshift(sp); g.bag = g.bag.slice(0, BAG_MAX);
+  save();
+  setTimeout(() => { say(`${FEST_NAME[f]}快樂！送你一顆${SPECIES[sp].name}的種子，放進種子袋了 🎁`); rain("🎁"); }, 1800);
+}
+// 每次畫面更新時檢查：長大、開花
+function gardenTick(){
+  const g = garden(), cur = g.cur, d = gDays(cur);
+  if (cur.bloomed) return;
+  if (d >= bloomDayOf(cur)){ bloom(); showWake(); return; }
+  const st = gStageOf(d);
+  if (st > (cur.stage || 0)){
+    cur.stage = st; save();
+    say(LINES.stageUp.replace("{stage}", GSTAGES[st].name)); rain("🌱");
+  }
+}
+function renderPlant(md){
+  const g = garden(), cur = g.cur, d = gDays(cur), st = gStageOf(d), bl = cur.bloomed;
+  const key = cur.sp + st + md + (bl ? bl.form + bl.shiny : "");
+  if (key !== lastPlantKey){
+    const p = $("#plant");
+    p.innerHTML = bl ? `<img src="${plantImg(cur.sp, bl.form + "_pot", bl.shiny)}" alt="${SPECIES[cur.sp].name}">`
+                     : `<img src="${plantImg(cur.sp, GSTAGES[st].img)}" alt="${GSTAGES[st].name}">`;
+    p.classList.toggle("thirsty", md === "thirsty");
+    p.classList.toggle("sleepy", md === "sleepy");
+    lastPlantKey = key;
+  }
+  const nm = data.settings.plantName || "小芽";
+  if (bl){
+    const since = todayNo() - keyToNo(bl.day);
+    $("#plantInfo").innerHTML = `<b>${nm}</b>是<b>${SPECIES[cur.sp].name}</b>（${FORM_NAME[bl.form]}型${bl.shiny ? "・✨異色" : ""}）・開花${since ? `第 ${since + 1} 天` : "了"}`;
+    $("#plantBar").style.width = "100%";
+  } else {
+    const total = bloomDayOf(cur), left = Math.max(1, total - d);
+    $("#plantInfo").innerHTML = `<b>${nm}</b>・${GSTAGES[st].name}　第 <b>${d + 1}</b> 天，再 <b>${left}</b> 天開花`;
+    $("#plantBar").style.width = Math.min(100, (d + 1) / total * 100) + "%";
+  }
+  $("#plantSeed").hidden = !bl;
+  const b = $("#buddy"), bd = g.buddy;
+  const wasHidden = b.hidden;
+  b.hidden = !bd || (bl && bd.sp === cur.sp && bd.shiny === bl.shiny);   // 跟盆栽裡的是同一隻就不重複顯示
+  if (wasHidden !== b.hidden && petGeo && !petEvent) PETS.forEach(p => p.el && petMove(p, ...petHome(p)));   // 夥伴出現／離開時小雞換位置
+  if (bd){
+    const src = plantImg(bd.sp, "idle", bd.shiny);
+    const im = b.querySelector("img");
+    if (!im.src.endsWith(src)) im.src = src;
+    b.setAttribute("aria-label", SPECIES[bd.sp].name);
+  }
+}
+function showWake(){
+  const g = garden(), w = g.wake; if (!w) return;
+  const sp = SPECIES[w.sp];
+  $("#wakeBox").innerHTML = `<div class="t">${esc(data.settings.plantName || "小芽")}醒來了！</div>
+    <img src="${plantImg(w.sp, w.form, w.shiny)}" alt="">
+    ${w.shiny ? `<div class="shiny">✨ 稀有異色 ✨</div>` : ""}
+    <div class="s">原來是 <b>${sp.name}</b>！開出了「${FORM_NAME[w.form]}型」${w.isNew ? "，第一次收集到 🎉" : ""}<br>
+    ${w.form === "drought" ? "雖然有點乾，但它說它很好。" : FORM_HINT[w.form]}</div>
+    <div class="s">它會一直待在盆栽裡陪你。想種新的種子時，按盆栽下方的「播下新種子」。</div>
+    <button class="btn primary" id="wakeOk" style="margin-bottom:0">收進圖鑑</button>`;
+  $("#wake").classList.add("show");
+  rain(w.shiny ? "✨" : "🌸");
+  $("#wakeOk").onclick = () => {
+    g.wake = null; save();
+    $("#wake").classList.remove("show");
+    lastPlantKey = ""; render();
+    say(pick(BUDDY_LINES[w.sp] || ["你好呀！"]));
+  };
+}
+
+/* ---------- 圖鑑頁 ---------- */
+let cxShiny = {};
+function openCodex(){ renderCodex(); $("#codex").classList.add("open"); }
+function closeCodex(){ $("#codex").classList.remove("open"); lastPlantKey = ""; render(); }
+function renderCodex(){
+  const g = garden(), s = data.settings, bd = g.buddy, cur = g.cur, d = gDays(cur);
+  let h = `<div class="sec-title">首頁夥伴</div><div class="card">`;
+  h += bd ? `<div class="cx-buddy"><img src="${plantImg(bd.sp, "idle", bd.shiny)}" alt=""><div><b>${SPECIES[bd.sp].name}</b>${bd.shiny ? "（異色）" : ""}<div class="note" style="margin:2px 0 0">點下面收集到的精靈，可以換夥伴。</div></div></div>`
+          : `<p class="note" style="margin:12px 0">第一株植物開花後，醒來的精靈會當你的首頁夥伴。</p>`;
+  h += `</div><div class="sec-title">盆栽裡</div><div class="card">`;
+  h += cur.bloomed ? `<p class="note" style="margin:12px 0 6px"><b style="color:var(--ink)">${SPECIES[cur.sp].name}</b>（${FORM_NAME[cur.bloomed.form]}型${cur.bloomed.shiny ? "・✨異色" : ""}）開花了，正待在盆栽裡。想種下一顆時再播種就好。</p><button class="btn soft" id="cxSeed" style="margin-top:4px">🌱 播下新種子</button>`
+    : `<p class="note" style="margin:12px 0"><b style="color:var(--ink)">${esc(s.plantName || "小芽")}</b>・${GSTAGES[gStageOf(d)].name}，第 ${d + 1} 天。開花時會依這段期間的表現長成不同型態，有 1/20 的機率是稀有異色。</p>`;
+  h += `</div>`;
+  h += `<div class="sec-title">種子袋（${g.bag.length}/${BAG_MAX}）</div><div class="card"><div class="bag">`;
+  for (let i = 0; i < BAG_MAX; i++){
+    const sp = g.bag[i];
+    h += sp ? `<img src="plants/${SPECIES[sp].icon || "seedicon_default"}.webp" alt="${SPECIES[sp].icon ? SPECIES[sp].name + "種子" : "種子"}">` : `<span class="empty"></span>`;
+  }
+  h += `</div><p class="note">播下新種子時，會先從袋子拿；袋子空了就隨機抽一顆。節日當天打開 App 會收到節日限定種子。</p></div>`;
+  const shown = Object.keys(SPECIES).filter(spShown), total = shown.length * 6;
+  const got = Object.values(g.codex).reduce((n, c) => n + new Set([...Object.keys(c.forms), ...Object.keys(c.shiny)]).size, 0);
+  h += `<div class="sec-title">精靈圖鑑（${got}/${total}）</div>`;
+  Object.entries(SPECIES).forEach(([sp, info]) => {
+    if (!spShown(sp)) return;
+    const c = g.codex[sp] || { forms:{}, shiny:{} };
+    const anyN = Object.keys(c.forms).length, anyS = Object.keys(c.shiny).length;
+    const showS = !!cxShiny[sp] && anyS;
+    h += `<div class="card cx-sp"><div class="hd"><b>${anyN || anyS ? info.name : "？？？"}</b><span class="tag${info.fest ? " fest" : ""}">${info.rare}</span><span class="cnt">${new Set([...Object.keys(c.forms), ...Object.keys(c.shiny)]).size}/6${anyS ? `・✨${anyS}` : ""}</span></div><div class="forms">`;
+    FORMS.forEach(([f, fn]) => {
+      const has = showS ? c.shiny[f] : c.forms[f];
+      let hint = "";
+      if (!has && f === "stretch" && !s.sitOn) hint = "開久坐提醒才拿得到";
+      if (!has && f === "diligent" && !(s.habits || []).length) hint = "加自訂習慣才拿得到";
+      h += `<button class="${has ? "" : "lock"}" data-sp="${sp}" data-f="${f}"><img src="${plantImg(sp, f, showS)}" alt="" loading="lazy">${!showS && c.shiny[f] ? `<span class="sh">✨</span>` : ""}<span>${fn}</span>${hint ? `<span class="hint">${hint}</span>` : ""}</button>`;
+    });
+    h += `</div>`;
+    if (anyN || anyS){
+      h += `<div class="cx-btns">`;
+      if (anyN) h += `<button data-buddy="${sp}" data-sh="0" class="${bd && bd.sp === sp && !bd.shiny ? "on" : ""}">${bd && bd.sp === sp && !bd.shiny ? "是首頁夥伴 ✓" : "設為首頁夥伴"}</button>`;
+      if (anyS) h += `<button data-buddy="${sp}" data-sh="1" class="${bd && bd.sp === sp && bd.shiny ? "on" : ""}">${bd && bd.sp === sp && bd.shiny ? "異色夥伴 ✓" : "異色當夥伴 ✨"}</button>`;
+      if (anyS) h += `<button data-toggle="${sp}">${showS ? "看原色" : "看異色"}</button>`;
+      h += `</div>`;
+    }
+    h += `</div>`;
+  });
+  const FEST_TEASE = { xmas:"聖誕節有驚喜 🎄", newyear:"跨年有驚喜 🎆", cny:"過年有驚喜 🧧" };
+  const tease = Object.entries(SPECIES).filter(([sp, i]) => i.fest && !spShown(sp)).map(([, i]) => `<div>？？？<br><small style="font-weight:600">${FEST_TEASE[i.fest]}</small></div>`);
+  h += `<div class="sec-title">即將登場</div><div class="card"><div class="cx-soon">${tease.join("")}${COMING.map(n => `<div>${n}<br><small style="font-weight:600">還在發芽中</small></div>`).join("")}</div></div>`;
+  $("#codexBody").innerHTML = h;
+  document.querySelectorAll("#codexBody .forms button").forEach(b => b.onclick = () => {
+    const sp = b.dataset.sp, f = b.dataset.f, c = g.codex[sp] || { forms:{}, shiny:{} };
+    const has = cxShiny[sp] ? c.shiny[f] : c.forms[f];
+    showToast(has ? `${SPECIES[sp].name}・${FORM_NAME[f]}型（${has} 收集）` : `${FORM_NAME[f]}型：${FORM_HINT[f]}`, false);
+  });
+  document.querySelectorAll("#codexBody [data-buddy]").forEach(b => b.onclick = () => {
+    g.buddy = { sp:b.dataset.buddy, shiny:b.dataset.sh === "1" }; save(); renderCodex();
+    showToast(`${SPECIES[g.buddy.sp].name}現在是你的首頁夥伴`, false);
+  });
+  if ($("#cxSeed")) $("#cxSeed").onclick = plantNewSeed;
+  document.querySelectorAll("#codexBody [data-toggle]").forEach(b => b.onclick = () => { cxShiny[b.dataset.toggle] = !cxShiny[b.dataset.toggle]; renderCodex(); });
+}
+
+/* ---------- 預覽版測試工具 ---------- */
+function devBar(){
+  const bar = document.createElement("div"); bar.id = "devbar";
+  bar.innerHTML = `<span class="pv">預覽版・資料跟正式版分開</span>
+    <button data-a="good">快轉一天（有達標）</button><button data-a="bad">快轉一天（沒喝水）</button>
+    <button data-a="bloom">立刻開花</button><button data-a="seed">收一顆節日種子</button><button data-a="min">收起工具</button>`;
+  document.body.appendChild(bar);
+  bar.classList.add("min"); bar.querySelector("[data-a=min]").textContent = "🧪 測試工具"; bar.querySelector("[data-a=min]").style.display = "block";
+  bar.onclick = e => {
+    const a = e.target.dataset && e.target.dataset.a; if (!a) return;
+    const g = garden(), cur = g.cur;
+    if (a === "min"){ bar.classList.toggle("min"); e.target.textContent = bar.classList.contains("min") ? "測試工具" : "收起工具"; e.target.style.display = "block"; return; }
+    if (a === "good" || a === "bad"){
+      const back = k => noToKey(keyToNo(k) - 1);
+      cur.planted = back(cur.planted); cur.from = back(cur.from);
+      const log = {}; Object.entries(cur.log).forEach(([k, v]) => log[back(k)] = v);
+      const G = goal(), S = data.settings.sitOn ? 3 : 0, H = allHabits().length ? 2 : 0, ok = a === "good";
+      log[noToKey(todayNo() - 1)] = { met: ok ? 1 : 0, w:[ok ? G : 0, G], s:[ok ? S : 0, S], h:[ok ? H : 0, H] };
+      cur.log = log;
+      showToast(ok ? "快轉了一天：喝水、起身、習慣都達標" : "快轉了一天：都沒喝水", false);
+    }
+    if (a === "bloom"){ if (cur.bloomed){ showToast("盆栽裡已經開花了，先播下新種子", false); return; } bloom(); showWake(); }
+    if (a === "seed"){ g.bag.unshift(pick(["xmas","firework","nian"])); g.bag = g.bag.slice(0, BAG_MAX); showToast("種子袋多了一顆節日種子", false); }
+    save(); lastPlantKey = ""; render();
+    if ($("#codex").classList.contains("open")) renderCodex();
+  };
+}
+
 /* ================== 首頁 ================== */
 let cheerUntil = 0, lastPlantKey = "", bubbleTimer = null;
 
@@ -1466,26 +1830,9 @@ function render(){
   const pct = G ? Math.min(s.count / G, 1) : 0;
   document.documentElement.style.setProperty("--level", (6 + pct * 58) + "vh");
 
-  const deco = decoOf(curTheme);
-  const st = stageOf(s.total), md = mood(), key = st + md + JSON.stringify(deco);
-  if (key !== lastPlantKey){
-    const p = $("#plant");
-    p.innerHTML = plantSVG(st, md, deco);
-    p.classList.toggle("thirsty", md === "thirsty");
-    lastPlantKey = key;
-  }
+  gardenTick();
+  renderPlant(mood());
   renderChips();
-  const nm = data.settings.plantName || "小芽";
-  const nextStage = STAGES[st+1];
-  if (nextStage){
-    const span = nextStage.at - STAGES[st].at, done = s.total - STAGES[st].at;
-    const verb = allHabits().length ? "再完成" : "再喝";
-    $("#plantInfo").innerHTML = `<b>${nm}</b>・${STAGES[st].name}　${verb} <b>${nextStage.at - s.total}</b> 次會長大`;
-    $("#plantBar").style.width = (done/span*100) + "%";
-  } else {
-    $("#plantInfo").innerHTML = `<b>${nm}</b>・開花了！累積 <b>${s.total}</b> 次`;
-    $("#plantBar").style.width = "100%";
-  }
 }
 
 function renderChips(){
@@ -1512,15 +1859,12 @@ let undoSnap = null, toastTimer = null;
 function drink(){
   const s = data.state;
   undoSnap = { count:s.count, total:s.total, lastDrink:s.lastDrink, drinkAt:[...(s.drinkAt || [])] };
-  const before = stageOf(s.total);
   s.count++; s.total++; s.lastDrink = Date.now();
   s.drinkAt = [...(s.drinkAt || []), nowMin()].slice(-40);
   save();
   cheerUntil = Date.now() + 2500;
-  const after = stageOf(s.total), G = goal();
-  if (after > before){
-    say(LINES.stageUp.replace("{stage}", STAGES[after].name)); rain("🌱");
-  } else if (s.count === G){
+  const G = goal();
+  if (s.count === G){
     say(pick(LINES.goal)); rain("💧");
   } else if (s.count > G){
     say(pick(LINES.extra));
@@ -1542,12 +1886,10 @@ function markHabit(h){
   (s.habitDone[h.id] = s.habitDone[h.id] || []).push(habitKey(h, slot));
   s.habitAt[`${habitKey(h, slot)} ${h.id}`] = nowMin();   // 「日期 提醒分鐘 習慣id」→ 實際完成的分鐘
   s.lastHabit = { id:h.id, at:Date.now() };
-  const before = stageOf(s.total); s.total++;
+  s.total++;
   save();
   cheerUntil = Date.now() + 2500;
-  const after = stageOf(s.total);
-  if (after > before){ say(LINES.stageUp.replace("{stage}", STAGES[after].name)); rain("🌱"); }
-  else say(hl(h, "done"));
+  say(hl(h, "done"));
   const p = $("#plant"); p.classList.remove("bounce"); void p.offsetWidth; p.classList.add("bounce");
   render(); setTimeout(render, 2600);
   showToast(`已記錄：${h.name}`);
@@ -2308,8 +2650,11 @@ async function petMove(p, x, d, speed = 40, cls = "walk"){
   p.el.classList.remove(cls);
 }
 function petHome(p){   // 自己那一側的隨機位置（不會碰到盆栽）
+  const bd = $("#buddy"), share = bd && !bd.hidden;   // 左邊有首頁夥伴時，兩隻小雞都到右邊，一前一後
+  const side = share ? 1 : p.side;
   const g = petGeo, inner = g.potHalf + 34, outer = Math.max(inner + 10, g.yw / 2 - 30);
-  return [p.side * (inner + Math.random() * (outer - inner)), Math.random() * .42];
+  const d = !share ? Math.random() * .42 : p.side < 0 ? .5 + Math.random() * .3 : Math.random() * .22;
+  return [side * (inner + Math.random() * (outer - inner)), d];
 }
 function petHop(p){ p.el.classList.remove("hop"); void p.el.offsetWidth; p.el.classList.add("hop"); setTimeout(() => p.el.classList.remove("hop"), 700); }
 function petSay(p, text){
@@ -2364,7 +2709,7 @@ function petAct(p){
   const busy = document.hidden || reduceMotion || petEvent || $("#settings").classList.contains("open") || $("#family").classList.contains("open");
   if (!busy && !asleep){
     const r = Math.random();
-    if (p === PETS[0] && r < .12) petEventRun();   // 偶爾：一起繞圈或追逐
+    if (p === PETS[0] && r < .12 && $("#buddy").hidden) petEventRun();   // 有首頁夥伴時不繞盆栽，免得穿過夥伴   // 偶爾：一起繞圈或追逐
     else if (r < .6) petMove(p, ...petHome(p));
     else if (r < .82) petHop(p);
     else p.el.classList.toggle("flip");
@@ -2375,7 +2720,7 @@ function initPets(){
   petMeasure();
   PETS.forEach((p, i) => {
     p.el = $(p.id);
-    [p.x, p.d] = [p.side * (petGeo.potHalf + 46), .2];
+    [p.x, p.d] = petHome(p);
     petDraw(p);
     p.el.addEventListener("click", e => {
       e.stopPropagation();
@@ -2391,7 +2736,7 @@ function initPets(){
 $("#drinkBtn").addEventListener("click", drink);
 $("#standBtn").addEventListener("click", () => {
   const m = standDue();
-  if (m !== null) { data.state.stood = `${dayKey()} ${m}`; save(); }
+  if (m !== null) { data.state.stood = `${dayKey()} ${m}`; data.state.stoodN = (data.state.stoodN || 0) + 1; save(); }
   const p = $("#plant"); p.classList.remove("bounce"); void p.offsetWidth; p.classList.add("bounce");
   say(fill(pick(LINES.stood)));
   render();
@@ -2399,7 +2744,8 @@ $("#standBtn").addEventListener("click", () => {
 $("#undoBtn").addEventListener("click", undo);
 $("#plant").addEventListener("click", () => {
   const p = $("#plant"); p.classList.remove("bounce"); void p.offsetWidth; p.classList.add("bounce");
-  say(moodLine());
+  const cur = garden().cur;
+  say(cur.bloomed && Math.random() < .6 ? pick(BUDDY_LINES[cur.sp] || ["嗨！"]) : moodLine());
 });
 $("#banner").addEventListener("click", () => $("#banner").classList.remove("show"));
 $("#openSettings").addEventListener("click", openSettings);
@@ -2426,6 +2772,14 @@ bindTime($("#sitEnd"), v => set("sitEnd", v));
 $("#plantName").addEventListener("input", e => { data.settings.plantName = e.target.value.trim() || "小芽"; save(); });
 $("#pushBtn").addEventListener("click", enablePush);
 $("#openFamily").addEventListener("click", openFamily);
+$("#openCodex").addEventListener("click", openCodex);
+$("#plantSeed").addEventListener("click", plantNewSeed);
+$("#closeCodex").addEventListener("click", closeCodex);
+$("#buddy").addEventListener("click", () => {
+  const b = $("#buddy"), bd = garden().buddy; if (!bd) return;
+  b.classList.remove("hop"); void b.offsetWidth; b.classList.add("hop"); setTimeout(() => b.classList.remove("hop"), 700);
+  say(pick(BUDDY_LINES[bd.sp] || ["嗨！"]));
+});
 $("#closeFamily").addEventListener("click", closeFamily);
 $("#addHabit").addEventListener("click", () => {
   const list = data.settings.habits = data.settings.habits || [];
@@ -2446,8 +2800,9 @@ $("#resetToday").addEventListener("click", () => {
   data.state.count = 0; save(); render(); closeSettings(); say("好，今天重新開始，這次別偷懶。");
 });
 $("#resetAll").addEventListener("click", () => {
-  if (!confirm("全部重來會清掉植物成長和連續天數，確定嗎？")) return;
-  data = { settings:structuredClone(DEFAULTS), state:freshState() }; save(); closeSettings();
+  if (!confirm("全部重來會清掉植物成長和連續天數（圖鑑會保留），確定嗎？")) return;
+  const g = garden();
+  data = { settings:structuredClone(DEFAULTS), state:freshState(), garden:{ ...g, cur:newPlant(pick(COMMON)), wake:null } }; save(); closeSettings();
   say("我又變回種子了…這次要好好照顧我喔。");
 });
 document.addEventListener("visibilitychange", () => {
@@ -2456,7 +2811,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 /* ================== 啟動 ================== */
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")){
+if (!PREVIEW && "serviceWorker" in navigator && location.protocol.startsWith("http")){
   navigator.serviceWorker.register("sw.js").then(r => { swReg = r; }).catch(()=>{});
   // App 開著時收到推播：讓植物和橫幅也一起叫
   navigator.serviceWorker.addEventListener("message", e => {
@@ -2470,9 +2825,13 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")){
   });
 }
 syncNow();
+garden();
 rollover();
+festGift();
 data.state.lastFired = Math.max(data.state.lastFired, -1);
 render();
+showWake();
+if (PREVIEW) devBar();
 say(data.state.count === 0 && nowMin() < 11*60 && !isQuiet(nowMin()) ? pick(LINES.morning) : moodLine());
 tick();
 setInterval(tick, 20000);
