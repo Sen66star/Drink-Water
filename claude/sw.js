@@ -1,10 +1,11 @@
 // 喝水啦 service worker：離線快取 + 伺服器推播 + 圖示紅點
-const CACHE = "hoshuila-v30";
+const CACHE = "hoshuila-v31";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-512.png", "./lines.json", "./pets/chick-yellow.webp", "./pets/chick-white.webp", "./pets/chick-white-sleep.webp",
   ...Array.from({ length: 33 }, (_, i) => `./stickers/s${String(i + 1).padStart(2, "0")}.webp`), "./stickers/c01.webp", "./stickers/c02.webp", "./stickers/c03.webp", "./stickers/c04.webp"];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
+  // 一個一個存，某個檔案抓不到也不影響新版上線
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(ASSETS.map(u => c.add(u).catch(() => {})))));
   self.skipWaiting();
 });
 
@@ -16,15 +17,27 @@ self.addEventListener("activate", e => {
   );
 });
 
-// 只處理自己網站的檔案（推播伺服器的請求不要快取）；網路優先，離線時用快取
+// 只處理自己網站的檔案（推播伺服器的請求不要快取）
+// 圖片：快取優先（貼圖、植物圖不會變，iPhone 一次抓幾十張會卡住）
+// 其他（網頁、台詞）：網路優先，4 秒沒回應或離線就用快取
+const timeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
-  if (new URL(e.request.url).origin !== self.location.origin) return;
+  const url = new URL(e.request.url);
+  if (url.origin !== self.location.origin) return;
+  if (/\.(webp|png|jpg|svg)$/.test(url.pathname)) {
+    e.respondWith(
+      caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request).then(res => {
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+        return res;
+      }))
+    );
+    return;
+  }
   e.respondWith(
-    fetch(e.request, { cache: "no-cache" })
+    timeout(fetch(e.request, { cache: "no-cache" }), 4000)
       .then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(e.request, copy));
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
         return res;
       })
       .catch(() => caches.match(e.request).then(r => r || caches.match("./index.html")))
