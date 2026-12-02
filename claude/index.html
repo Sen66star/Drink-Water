@@ -250,6 +250,7 @@ body{transition:background .8s}
 .stk small{font-size:11.5px;font-weight:800;color:var(--f-ink)}
 .stk.img{display:block;background:none;border:0;padding:4px;box-sizing:border-box}
 .stk.img img{position:static;display:block;width:100%;height:100%}
+.stk.broken{background:#fff7ee;border:1px solid #f3e1cc}
 .stk .sign{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);visibility:visible;pointer-events:none}
 .stk .sign text{fill:#5a3a26;font-weight:900;font-family:inherit}
 .signbox{margin:10px 0 4px;padding:10px;border-radius:16px;background:#fff7ee}
@@ -2238,12 +2239,18 @@ function signSVG(t){
   const h = Math.ceil(n / 2);
   return T(c.slice(0, h).join(""), 71.5, 9.5) + T(c.slice(h).join(""), 82.5, 9.5);
 }
+// 貼圖圖片載入失敗時：先改用 PNG，再不行就顯示 emoji 和文字（避免整張空白）
+function stkErr(im){
+  if (!im.dataset.png){ im.dataset.png = 1; im.src = im.src.replace(/\.webp(\?.*)?$/, ".png"); return; }
+  const box = im.closest(".stk"); if (box){ box.classList.remove("img"); box.classList.add("broken"); }
+  im.remove();
+}
 function stkHTML(id, text = ""){
   if (SIGNS.includes(id))
-    return `<span class="stk img"><img src="stickers/${id}.webp" alt="${esc(text)}"><svg class="sign" viewBox="0 0 100 100" aria-hidden="true">${signSVG(text)}</svg></span>`;
+    return `<span class="stk img"><img src="stickers/${id}.webp" alt="" onerror="stkErr(this)"><svg class="sign" viewBox="0 0 100 100" aria-hidden="true">${signSVG(text)}</svg></span>`;
   const s = STK[id] || { label:"貼圖", emo:"💌" };
   const img = STICKER_IMG && !!STK[id];
-  return `<span class="stk${img ? " img" : ""}">${img ? `<img src="stickers/${id}.webp" alt="${s.label}">` : ""}<b>${s.emo}</b><small>${s.label}</small></span>`;
+  return `<span class="stk${img ? " img" : ""}">${img ? `<img src="stickers/${id}.webp" alt="" onerror="stkErr(this)">` : ""}<b>${s.emo}</b><small>${s.label}</small></span>`;
 }
 let famStkOpen = false;
 let famSignText = "";   // 舉牌子貼圖正在打的字
