@@ -292,6 +292,13 @@ body{transition:background .8s}
 .chat .m{display:flex;align-items:flex-end;gap:6px}
 .chat .m.mine{flex-direction:row-reverse}
 .chat .m .stk{width:64px;height:64px;flex:none}
+#famChat{max-height:380px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.tbub{max-width:72%;padding:8px 12px;border-radius:16px 16px 16px 4px;background:#f3ece4;color:var(--f-ink);font-size:15px;line-height:1.45;white-space:pre-wrap;word-break:break-word;text-align:left}
+.chat .m.mine .tbub{background:#d9f0dc;border-radius:16px 16px 4px 16px}
+.tbub.big{max-width:none;font-size:18px;padding:14px 18px;border-radius:18px;margin:0 auto 6px;max-height:50vh;overflow:auto}
+.chatbar{display:flex;gap:8px;align-items:flex-end;margin:10px 0 4px}
+.chatbar textarea{flex:1;resize:none;border:1.5px solid #f0d9bf;border-radius:18px;padding:9px 14px;font-size:16px;line-height:1.35;font-family:inherit;background:#fff;max-height:140px;box-sizing:border-box}
+.chatbar button{flex:none;border:0;border-radius:18px;padding:10px 16px;font-weight:800;font-size:15px;background:var(--f-accent, #d9703c);color:#fff}
 .chat .m small.t{font-size:11px;color:var(--f-sub)}
 #stkPop{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:#0004;pointer-events:none}
 #stkPop.show{display:flex}
@@ -2254,10 +2261,11 @@ function stkHTML(id, text = ""){
   return `<span class="stk${img ? " img" : ""}">${img ? `<img src="stickers/${id}.webp" alt="" onerror="stkErr(this)">` : ""}<b>${s.emo}</b><small>${s.label}</small></span>`;
 }
 let famStkOpen = false;
-let famSignText = "";   // 舉牌子貼圖正在打的字
+let famSignText = "";
+let famChatText = "";   // 聊天輸入框正在打的字   // 舉牌子貼圖正在打的字
 let famTab = "home";   // 家園的分頁：home=家人、stats=數據
 function stickerPop(x, who){
-  $("#stkPopIn").innerHTML = stkHTML(x.sticker, x.text) + `<div class="who">${esc(who)} 傳來的</div>`;
+  $("#stkPopIn").innerHTML = (x.sticker === "txt" ? `<div class="tbub big">${esc(x.text)}</div>` : stkHTML(x.sticker, x.text)) + `<div class="who">${esc(who)} 傳來的</div>`;
   const el = $("#stkPop"); el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
   setTimeout(() => el.classList.remove("show"), 1900);
 }
@@ -2414,7 +2422,7 @@ function statItem(title, sub, rows, kind){
     <div class="strip"><div class="axis"><span></span><div><i style="left:0">0</i><i style="left:25%">6</i><i style="left:50%">12</i><i style="left:75%">18</i><i style="left:100%">24</i></div>${kind === "task" ? "<em></em>" : ""}</div>${strip}</div></div>`;
 }
 function famRender(){
-  if (document.activeElement && document.activeElement.id === "signText") return;   // 正在打字，先別重畫
+  if (document.activeElement && ["signText", "chatText"].includes(document.activeElement.id)) return;   // 正在打字，先別重畫
   const box = $("#famBody");
   if (!pushReady() || !pushOn()){
     box.innerHTML = `<div class="card" style="padding:18px 16px"><p class="note" style="margin:0 0 12px">家人提醒要靠推播送到手機，請先到設定開啟「推播提醒」。</p><button class="btn primary" id="famGoPush">去開啟推播</button></div>`;
@@ -2486,10 +2494,11 @@ function famRender(){
       if (famForm) html += famFormHTML();
     }
     // 貼圖：只要是家人都能互傳
-    const chat = (fam.stickers || []).filter(x => x.link === f.link).slice(0, 6).reverse();
-    html += `<div class="frow"><div class="top"><span class="n">貼圖</span><button class="btn soft" id="famStk" style="width:auto;margin:0;padding:6px 14px">${famStkOpen ? "收起" : "😊 傳貼圖"}</button></div>`;
-    if (chat.length) html += `<div class="chat">${chat.map(x => `<div class="m${x.mine ? " mine" : ""}">${stkHTML(x.sticker, x.text)}<small class="t">${x.mine ? "你" : esc(f.nick || f.name)}・${new Date(x.at).toTimeString().slice(0,5)}</small></div>`).join("")}</div>`;
-    else if (!famStkOpen) html += `<p class="note" style="margin:6px 0 0">還沒有貼圖，傳一個打聲招呼吧！</p>`;
+    const chat = (fam.stickers || []).filter(x => x.link === f.link).slice(0, 40).reverse();
+    html += `<div class="frow"><div class="top"><span class="n">聊天</span><button class="btn soft" id="famStk" style="width:auto;margin:0;padding:6px 14px">${famStkOpen ? "收起" : "😊 傳貼圖"}</button></div>`;
+    if (chat.length) html += `<div class="chat" id="famChat">${chat.map(x => `<div class="m${x.mine ? " mine" : ""}">${x.sticker === "txt" ? `<div class="tbub">${esc(x.text)}</div>` : stkHTML(x.sticker, x.text)}<small class="t">${x.mine ? "你" : esc(f.nick || f.name)}・${new Date(x.at).toTimeString().slice(0,5)}</small></div>`).join("")}</div>`;
+    else if (!famStkOpen) html += `<p class="note" style="margin:6px 0 0">還沒有訊息，傳句話或貼圖打聲招呼吧！</p>`;
+    html += `<div class="chatbar"><textarea id="chatText" rows="1" placeholder="輸入訊息…">${esc(famChatText)}</textarea><button id="chatSend" aria-label="傳送">傳送</button></div>`;
     if (famStkOpen) html += `<div class="signbox"><input id="signText" maxlength="${SIGN_MAX}" placeholder="✏️ 打字讓糯糯舉牌子（${SIGN_MAX} 字內）" value="${esc(famSignText)}" autocomplete="off">
       <div class="stkgrid signs">${SIGNS.map(id => `<button data-stk="${id}" aria-label="舉牌子">${stkHTML(id, famSignText || "打字")}</button>`).join("")}</div></div>`;
     if (famStkOpen) html += `<div class="stkgrid">${STICKERS.map(([id]) => `<button data-stk="${id}" aria-label="${STK[id].label}">${stkHTML(id)}</button>`).join("")}</div>`;
@@ -2581,6 +2590,20 @@ function famBind(f){
       showToast("貼圖沒傳出去，網路好像怪怪的，再試一次", false);
     }
   });
+  // 聊天：純文字訊息，跟一般聊天軟體一樣
+  const ch = $("#famChat"); if (ch) ch.scrollTop = ch.scrollHeight;
+  const ct = $("#chatText");
+  if (ct){
+    const grow = () => { ct.style.height = "auto"; ct.style.height = Math.min(ct.scrollHeight, 140) + "px"; };
+    ct.oninput = () => { famChatText = ct.value; grow(); }; grow();
+    $("#chatSend").onclick = async () => {
+      const text = famChatText.trim(); if (!text){ ct.focus(); return; }
+      const item = { link:f.link, sticker:"txt", text, mine:true, at:Date.now(), pending:true };
+      fam.stickers = [item, ...(fam.stickers || [])]; famChatText = ""; ct.value = ""; ct.blur(); famRender();
+      try{ await api("/family/sticker", { id: deviceId(), link:f.link, sticker:"txt", text }); famLoad(); }
+      catch(e){ fam.stickers = fam.stickers.filter(x => x !== item); famChatText = text; famRender(); showToast("訊息沒傳出去，網路好像怪怪的，再試一次", false); }
+    };
+  }
   const si = $("#signText");
   if (si) si.oninput = () => {   // 邊打字邊更新四張牌子
     famSignText = Array.from(si.value).slice(0, SIGN_MAX).join("");

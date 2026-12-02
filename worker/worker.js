@@ -662,7 +662,7 @@ async function familyApi(action, b, env, h) {
     const forMe = (fam.byTo[me] || []).map(a => ({ id: a.id, paused: a.paused, from: fam.nickFor(a.link, me), link: a.link, snooze: a.snooze, ...a.habit }));
     // 最近 30 天、每位家人最多 20 則貼圖
     const linkIds = mineLinks.map(l => l.id);
-    const stk = linkIds.length ? (await env.DB.prepare(`SELECT * FROM stickers WHERE link IN (${linkIds.map(() => "?").join(",")}) AND at > ? ORDER BY at DESC LIMIT 100`).bind(...linkIds, now - 30 * 86400000).all()).results || [] : [];
+    const stk = linkIds.length ? (await env.DB.prepare(`SELECT * FROM stickers WHERE link IN (${linkIds.map(() => "?").join(",")}) AND at > ? ORDER BY at DESC LIMIT 300`).bind(...linkIds, now - 30 * 86400000).all()).results || [] : [];
     const stickers = stk.map(x => ({ link: x.link, mine: x.from_id === me, sticker: x.sticker, text: x.text || "", at: x.at }));
     return json({ me: { name: user.name, summary: user.summary }, family, forMe, stickers, now }, 200, h);
   }
@@ -775,15 +775,16 @@ async function familyApi(action, b, env, h) {
     return json({ ok: true }, 200, h);
   }
 
-  // 傳貼圖：只要是家人都可以，每人每小時最多 30 張
+  // 傳貼圖或文字訊息：只要是家人都可以，每人每小時最多 200 則
   if (action === "sticker") {
     if (!l) return json({ error: "找不到這位家人" }, 404, h);
-    const sid = String(b.sticker || ""), isSign = SIGNS.includes(sid);
-    const text = isSign ? Array.from(String(b.text || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim()).slice(0, 8).join("") : "";
-    const st = isSign ? (text ? `「${text}」` : "") : STICKERS[sid];
-    if (!st) return json({ error: isSign ? "牌子上要寫字喔" : "沒有這個貼圖" }, 400, h);
+    const sid = String(b.sticker || ""), isSign = SIGNS.includes(sid), isTxt = sid === "txt";
+    const text = isSign ? Array.from(String(b.text || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim()).slice(0, 8).join("")
+      : isTxt ? Array.from(String(b.text || "").replace(/\r/g, "").trim()).slice(0, 2000).join("") : "";   // 純文字訊息：上限 2000 字只是防灌爆
+    const st = isSign ? (text ? `「${text}」` : "") : isTxt ? text : STICKERS[sid];
+    if (!st) return json({ error: isSign ? "牌子上要寫字喔" : isTxt ? "訊息是空的" : "沒有這個貼圖" }, 400, h);
     const n = (await env.DB.prepare("SELECT COUNT(*) AS n FROM stickers WHERE from_id = ? AND at > ?").bind(me, now - 3600000).first()).n;
-    if (n >= 30) return json({ error: "傳太多了，休息一下再傳" }, 429, h);
+    if (n >= 200) return json({ error: "傳太多了，休息一下再傳" }, 429, h);
     const to = otherOf(l, me);
     await env.DB.batch([
       env.DB.prepare("INSERT INTO stickers (link, from_id, to_id, sticker, at, text) VALUES (?, ?, ?, ?, ?, ?)").bind(l.id, me, to, sid, now, text),
@@ -791,7 +792,8 @@ async function familyApi(action, b, env, h) {
     ]);
     const row = await env.DB.prepare("SELECT * FROM subs WHERE id = ?").bind(to).first();
     const who = myNickFor(l, to) || user.name;
-    if (row) await sendPush(JSON.parse(row.sub), { title: `${who}傳了貼圖：${st}`, body: "", tag: "sticker" }, env).catch(() => {});
+    const short = Array.from(st.replace(/\s+/g, " ")).slice(0, 80).join("") + (Array.from(st).length > 80 ? "…" : "");
+    if (row) await sendPush(JSON.parse(row.sub), { title: isTxt ? `${who}：${short}` : `${who}傳了貼圖：${st}`, body: "", tag: "sticker" }, env).catch(() => {});
     return json({ ok: true }, 200, h);
   }
 
