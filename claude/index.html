@@ -2235,9 +2235,10 @@ const stkLabel = (id, text) => SIGNS.includes(id) ? `「${text || ""}」` : (STK
 function signSVG(t){
   const c = Array.from(t || ""), n = c.length;
   const T = (str, y, fs) => `<text x="50" y="${y}" font-size="${fs}" text-anchor="middle" dominant-baseline="central">${esc(str)}</text>`;
-  if (n <= 5) return T(t, 77, n <= 2 ? 18 : n <= 4 ? 12 : 9.5);
+  // 牌子上半被小手擋住，字放在手下面那塊白色區域（約 72%～89%）
+  if (n <= 5) return T(t, 80.5, n <= 2 ? 15 : n <= 4 ? 12 : 10);
   const h = Math.ceil(n / 2);
-  return T(c.slice(0, h).join(""), 71.5, 9.5) + T(c.slice(h).join(""), 82.5, 9.5);
+  return T(c.slice(0, h).join(""), 76, 8.6) + T(c.slice(h).join(""), 85.2, 8.6);
 }
 // 貼圖圖片載入失敗時：先改用 PNG，再不行就顯示 emoji 和文字（避免整張空白）
 function stkErr(im){
