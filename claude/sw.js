@@ -1,11 +1,14 @@
 // 喝水啦 service worker：離線快取 + 伺服器推播 + 圖示紅點
-const CACHE = "hoshuila-v32";
+const CACHE = "hoshuila-v33";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-512.png", "./lines.json", "./pets/chick-yellow.webp", "./pets/chick-white.webp", "./pets/chick-white-sleep.webp",
   ...Array.from({ length: 33 }, (_, i) => `./stickers/s${String(i + 1).padStart(2, "0")}.webp`), "./stickers/c01.webp", "./stickers/c02.webp", "./stickers/c03.webp", "./stickers/c04.webp"];
 
 self.addEventListener("install", e => {
   // 一個一個存，某個檔案抓不到也不影響新版上線
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all(ASSETS.map(u => c.add(u).catch(() => {})))));
+  e.waitUntil(Promise.race([
+    caches.open(CACHE).then(c => Promise.all(ASSETS.map(u => c.add(u).catch(() => {})))),
+    new Promise(r => setTimeout(r, 10000))   // 最多等 10 秒，網路慢也不要卡住新版
+  ]));
   self.skipWaiting();
 });
 
@@ -42,6 +45,11 @@ self.addEventListener("fetch", e => {
       })
       .catch(() => caches.match(e.request).then(r => r || caches.match("./index.html")))
   );
+});
+
+// 診斷用：回報目前的版本
+self.addEventListener("message", e => {
+  if (e.data === "ver" && e.source) e.source.postMessage({ type:"ver", v:CACHE });
 });
 
 // 伺服器推播：一定要顯示通知（iPhone 規定，沒顯示會被取消推播權限）
