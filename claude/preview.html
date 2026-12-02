@@ -2571,6 +2571,8 @@ function famFormHTML(){
 }
 const inviteURL = code => location.origin + location.pathname.replace(/index\.html$/, "") + "?invite=" + code;
 function famBind(f){
+  // 貼圖 5 秒還沒載出來（手機網路卡住）就先顯示 emoji 和文字，不要一片空白
+  setTimeout(() => document.querySelectorAll(".stk.img img").forEach(im => { if (!(im.complete && im.naturalWidth)){ im.dataset.png = 1; stkErr(im); } }), 5000);
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { famTab = b.dataset.tab; famForm = null; famStkOpen = false; famRender(); });
   const B = (sel, fn, ev = "click") => { const el = $(sel); if (el) el.addEventListener(ev, fn); };
   document.querySelectorAll(".gplant").forEach(b => b.onclick = () => { famSel = b.dataset.link; famForm = null; famRender(); });
