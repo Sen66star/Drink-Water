@@ -2245,28 +2245,6 @@ function stkErr(im){
   const box = im.closest(".stk"); if (box){ box.classList.remove("img"); box.classList.add("broken"); }
   im.remove();
 }
-// 暫時的診斷：貼圖圖片載入狀況、背景程式版本（找 iPhone 貼圖空白的原因）
-let diagT = 0;
-async function stkDiag(){
-  const box = $("#stkDiag"); if (!box) return;
-  clearTimeout(diagT);
-  const sw = navigator.serviceWorker;
-  let ver = "無", st = "";
-  if (sw && sw.controller){
-    ver = await new Promise(res => { const h = e => { if (e.data && e.data.type === "ver"){ sw.removeEventListener("message", h); res(e.data.v); } };
-      sw.addEventListener("message", h); sw.controller.postMessage("ver"); setTimeout(() => res("沒回應"), 2000); });
-    const r = await sw.getRegistration(); if (r) st = `${r.installing ? " 安裝中" : ""}${r.waiting ? " 等待中" : ""}`;
-  }
-  const t0 = performance.now();
-  const test = await Promise.race([fetch("stickers/s05.webp?d=" + Date.now()).then(r => `${r.status} ${r.headers.get("content-type")}`).catch(e => "錯誤 " + e.message),
-    new Promise(r => setTimeout(() => r("逾時"), 8000))]);
-  const ms = Math.round(performance.now() - t0);
-  diagT = setTimeout(() => {
-    const ims = [...document.querySelectorAll(".stk img")];
-    const ok = ims.filter(i => i.complete && i.naturalWidth).length, pend = ims.filter(i => !i.complete).length;
-    if ($("#stkDiag")) $("#stkDiag").textContent = `診斷：程式 ${ver}${st}｜測試 ${test} ${ms}ms｜圖 ${ok}/${ims.length} 載好、${pend} 等待中｜${STICKER_IMG ? "圖片模式" : "emoji"}`;
-  }, 3000);
-}
 function stkHTML(id, text = ""){
   if (SIGNS.includes(id))
     return `<span class="stk img"><img src="stickers/${id}.webp" alt="" onerror="stkErr(this)"><svg class="sign" viewBox="0 0 100 100" aria-hidden="true">${signSVG(text)}</svg></span>`;
@@ -2509,7 +2487,6 @@ function famRender(){
     // 貼圖：只要是家人都能互傳
     const chat = (fam.stickers || []).filter(x => x.link === f.link).slice(0, 6).reverse();
     html += `<div class="frow"><div class="top"><span class="n">貼圖</span><button class="btn soft" id="famStk" style="width:auto;margin:0;padding:6px 14px">${famStkOpen ? "收起" : "😊 傳貼圖"}</button></div>`;
-    html += `<div id="stkDiag" class="note" style="font-size:11px;margin:4px 0;color:#999"></div>`;
     if (chat.length) html += `<div class="chat">${chat.map(x => `<div class="m${x.mine ? " mine" : ""}">${stkHTML(x.sticker, x.text)}<small class="t">${x.mine ? "你" : esc(f.nick || f.name)}・${new Date(x.at).toTimeString().slice(0,5)}</small></div>`).join("")}</div>`;
     else if (!famStkOpen) html += `<p class="note" style="margin:6px 0 0">還沒有貼圖，傳一個打聲招呼吧！</p>`;
     if (famStkOpen) html += `<div class="signbox"><input id="signText" maxlength="${SIGN_MAX}" placeholder="✏️ 打字讓糯糯舉牌子（${SIGN_MAX} 字內）" value="${esc(famSignText)}" autocomplete="off">
@@ -2575,7 +2552,6 @@ function famFormHTML(){
 }
 const inviteURL = code => location.origin + location.pathname.replace(/index\.html$/, "") + "?invite=" + code;
 function famBind(f){
-  stkDiag();
   // 貼圖 5 秒還沒載出來（手機網路卡住）就先顯示 emoji 和文字，不要一片空白
   setTimeout(() => document.querySelectorAll(".stk.img img").forEach(im => { if (!(im.complete && im.naturalWidth)){ im.dataset.png = 1; stkErr(im); } }), 5000);
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { famTab = b.dataset.tab; famForm = null; famStkOpen = false; famRender(); });
