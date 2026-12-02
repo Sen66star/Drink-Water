@@ -248,12 +248,9 @@ body{transition:background .8s}
 .stk img{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain}
 .stk b{font-size:28px;line-height:1}
 .stk small{font-size:11.5px;font-weight:800;color:var(--f-ink)}
-.stk.img{background:none;border:0;container-type:inline-size}
-.stk .art{position:absolute;inset:4px}
-.stk .art img{position:absolute;inset:0;width:100%;height:100%}
-.stk .sign{position:absolute;left:19%;top:66.5%;width:62%;height:21%;display:flex;align-items:center;justify-content:center;text-align:center;
-  font-weight:900;color:#5a3a26;line-height:1.08;word-break:break-all;overflow:hidden;visibility:visible}
-.stk .sign.s1{font-size:19cqw;white-space:nowrap}.stk .sign.s2{font-size:12cqw;white-space:nowrap}.stk .sign.s3{font-size:9.5cqw;white-space:nowrap}.stk .sign.s4{font-size:10cqw;line-height:1;padding:0 8%}.stk .sign.s5{font-size:8.5cqw;line-height:1}
+.stk.img{background:none;border:0}
+.stk .sign{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);visibility:visible;pointer-events:none}
+.stk .sign text{fill:#5a3a26;font-weight:900;font-family:inherit}
 .signbox{margin:10px 0 4px;padding:10px;border-radius:16px;background:#fff7ee}
 .signbox input{width:100%;box-sizing:border-box;border:1.5px solid #f0d9bf;border-radius:12px;padding:10px 12px;font-size:16px;background:#fff;font-family:inherit}
 .stkgrid.signs{grid-template-columns:repeat(4,1fr);margin:10px 0 0}
@@ -2250,10 +2247,17 @@ const STK = Object.fromEntries(STICKERS.map(([id, label, emo]) => [id, { label, 
 // 舉牌子貼圖：糯糯舉著空白牌子，牌子上印使用者自己打的字
 const SIGNS = ["c01","c02","c03","c04"], SIGN_MAX = 8;
 const stkLabel = (id, text) => SIGNS.includes(id) ? `「${text || ""}」` : (STK[id] ? STK[id].label : "貼圖");
-function signFit(t){ const n = Array.from(t || "").length; return n <= 2 ? "s1" : n <= 4 ? "s2" : n <= 5 ? "s3" : "s4"; }
+// 牌子上的字用 SVG 畫，跟著貼圖大小一起縮放（iPhone 舊版 Safari 也正常）
+function signSVG(t){
+  const c = Array.from(t || ""), n = c.length;
+  const T = (str, y, fs) => `<text x="50" y="${y}" font-size="${fs}" text-anchor="middle" dominant-baseline="central">${esc(str)}</text>`;
+  if (n <= 5) return T(t, 77, n <= 2 ? 18 : n <= 4 ? 12 : 9.5);
+  const h = Math.ceil(n / 2);
+  return T(c.slice(0, h).join(""), 71.5, 9.5) + T(c.slice(h).join(""), 82.5, 9.5);
+}
 function stkHTML(id, text = ""){
   if (SIGNS.includes(id))
-    return `<span class="stk img"><span class="art"><img src="stickers/${id}.webp" alt="${esc(text)}"><span class="sign ${signFit(text)}">${esc(text)}</span></span></span>`;
+    return `<span class="stk img"><img src="stickers/${id}.webp" alt="${esc(text)}"><svg class="sign" viewBox="0 0 100 100" aria-hidden="true">${signSVG(text)}</svg></span>`;
   const s = STK[id] || { label:"貼圖", emo:"💌" };
   const img = STICKER_IMG && !!STK[id];
   return `<span class="stk${img ? " img" : ""}">${img ? `<img src="stickers/${id}.webp" alt="${s.label}">` : ""}<b>${s.emo}</b><small>${s.label}</small></span>`;
@@ -2587,7 +2591,7 @@ function famBind(f){
   const si = $("#signText");
   if (si) si.oninput = () => {   // 邊打字邊更新四張牌子
     famSignText = Array.from(si.value).slice(0, SIGN_MAX).join("");
-    document.querySelectorAll(".signs .sign").forEach(x => { x.textContent = famSignText || "打字"; x.className = "sign " + signFit(famSignText || "打字"); });
+    document.querySelectorAll(".signs .sign").forEach(x => { x.innerHTML = signSVG(famSignText || "打字"); });
   };
   B("#famPoke", async () => { if (await famCall("poke", { link:f.link }, "戳到了！他的植物去催他了 👉")) famLoad(); });
   B("#famAdd", () => { famForm = { name:"", emoji:"", days:[0,1,2,3,4,5,6], times:["21:00"] }; famRender(); $(".fform").scrollIntoView({ block:"center", behavior:"smooth" }); });
