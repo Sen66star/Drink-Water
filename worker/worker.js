@@ -257,6 +257,7 @@ async function ensureTable(env) {
   try { await env.DB.prepare("ALTER TABLE assigned ADD COLUMN snooze TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}   // 「等等我」延後提醒
   // 數據概覽：指派任務實際完成的時間、每天喝水次數和時間
   try { await env.DB.prepare("ALTER TABLE donelog ADD COLUMN at TEXT NOT NULL DEFAULT '{}'").run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE stickers ADD COLUMN text TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}   // 舉牌子貼圖的字
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS daylog (uid TEXT NOT NULL, day TEXT NOT NULL, water INTEGER NOT NULL, goal INTEGER NOT NULL, times TEXT NOT NULL, PRIMARY KEY (uid, day))").run();
   tableReady = true;
 }
@@ -478,6 +479,7 @@ async function generateLines(env, name, plant) {
 /* ================== 家園（家人提醒） ================== */
 const FAM_MAX = 5, ASSIGN_MAX = 6;
 // 貼圖代號 → 通知裡顯示的文字（要跟網頁的 STICKERS 一致）
+const SIGNS = ["c01", "c02", "c03", "c04"];   // 舉牌子貼圖（字由使用者自己打）
 const STICKERS = { s01:"早安 🌅", s02:"晚安 🌙", s03:"想你 🥺", s04:"愛你 ❤️", s05:"抱抱 🤗", s06:"加油 💪", s07:"辛苦了 🍵", s08:"謝謝 🙏", s09:"哈哈哈 😂", s10:"讚 👍",
   s11:"吃飯沒 🍚", s12:"多喝水 💧", s13:"早點睡 😴", s14:"收到 🫡", s15:"OK 👌", s16:"哭哭 😭", s17:"生氣氣 😤", s18:"在嗎？ 👀", s19:"出門小心 ☂️", s20:"到家了 🏠",
   s21:"哇噻 🤩", s22:"歐耶 🥳", s23:"啊啊啊 🤯", s24:"嗚嗚嗚 🥹", s25:"嘿嘿 😎",
@@ -661,7 +663,7 @@ async function familyApi(action, b, env, h) {
     // 最近 30 天、每位家人最多 20 則貼圖
     const linkIds = mineLinks.map(l => l.id);
     const stk = linkIds.length ? (await env.DB.prepare(`SELECT * FROM stickers WHERE link IN (${linkIds.map(() => "?").join(",")}) AND at > ? ORDER BY at DESC LIMIT 100`).bind(...linkIds, now - 30 * 86400000).all()).results || [] : [];
-    const stickers = stk.map(x => ({ link: x.link, mine: x.from_id === me, sticker: x.sticker, at: x.at }));
+    const stickers = stk.map(x => ({ link: x.link, mine: x.from_id === me, sticker: x.sticker, text: x.text || "", at: x.at }));
     return json({ me: { name: user.name, summary: user.summary }, family, forMe, stickers, now }, 200, h);
   }
 
@@ -776,13 +778,15 @@ async function familyApi(action, b, env, h) {
   // 傳貼圖：只要是家人都可以，每人每小時最多 30 張
   if (action === "sticker") {
     if (!l) return json({ error: "找不到這位家人" }, 404, h);
-    const st = STICKERS[String(b.sticker || "")];
-    if (!st) return json({ error: "沒有這個貼圖" }, 400, h);
+    const sid = String(b.sticker || ""), isSign = SIGNS.includes(sid);
+    const text = isSign ? Array.from(String(b.text || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim()).slice(0, 8).join("") : "";
+    const st = isSign ? (text ? `「${text}」` : "") : STICKERS[sid];
+    if (!st) return json({ error: isSign ? "牌子上要寫字喔" : "沒有這個貼圖" }, 400, h);
     const n = (await env.DB.prepare("SELECT COUNT(*) AS n FROM stickers WHERE from_id = ? AND at > ?").bind(me, now - 3600000).first()).n;
     if (n >= 30) return json({ error: "傳太多了，休息一下再傳" }, 429, h);
     const to = otherOf(l, me);
     await env.DB.batch([
-      env.DB.prepare("INSERT INTO stickers (link, from_id, to_id, sticker, at) VALUES (?, ?, ?, ?, ?)").bind(l.id, me, to, String(b.sticker), now),
+      env.DB.prepare("INSERT INTO stickers (link, from_id, to_id, sticker, at, text) VALUES (?, ?, ?, ?, ?, ?)").bind(l.id, me, to, sid, now, text),
       env.DB.prepare("DELETE FROM stickers WHERE at < ?").bind(now - 30 * 86400000)
     ]);
     const row = await env.DB.prepare("SELECT * FROM subs WHERE id = ?").bind(to).first();

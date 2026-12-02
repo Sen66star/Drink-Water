@@ -248,7 +248,15 @@ body{transition:background .8s}
 .stk img{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain}
 .stk b{font-size:28px;line-height:1}
 .stk small{font-size:11.5px;font-weight:800;color:var(--f-ink)}
-.stk.img{background:none;border:0}
+.stk.img{background:none;border:0;container-type:inline-size}
+.stk .art{position:absolute;inset:4px}
+.stk .art img{position:absolute;inset:0;width:100%;height:100%}
+.stk .sign{position:absolute;left:19%;top:66.5%;width:62%;height:21%;display:flex;align-items:center;justify-content:center;text-align:center;
+  font-weight:900;color:#5a3a26;line-height:1.08;word-break:break-all;overflow:hidden;visibility:visible}
+.stk .sign.s1{font-size:19cqw;white-space:nowrap}.stk .sign.s2{font-size:12cqw;white-space:nowrap}.stk .sign.s3{font-size:9.5cqw;white-space:nowrap}.stk .sign.s4{font-size:10cqw;line-height:1;padding:0 8%}.stk .sign.s5{font-size:8.5cqw;line-height:1}
+.signbox{margin:10px 0 4px;padding:10px;border-radius:16px;background:#fff7ee}
+.signbox input{width:100%;box-sizing:border-box;border:1.5px solid #f0d9bf;border-radius:12px;padding:10px 12px;font-size:16px;background:#fff;font-family:inherit}
+.stkgrid.signs{grid-template-columns:repeat(4,1fr);margin:10px 0 0}
 .stk.img b,.stk.img small{visibility:hidden}
 .ftabs{display:flex;gap:6px;background:#ffffffb3;border-radius:14px;padding:4px;margin:0 0 12px}
 .ftabs button{flex:1;border:0;background:none;border-radius:10px;padding:9px 0;font-size:15px;font-weight:800;color:var(--sub)}
@@ -1728,7 +1736,7 @@ function renderCodex(){
     const sp = g.bag[i];
     h += sp ? `<img src="plants/${SPECIES[sp].icon || "seedicon_default"}.webp" alt="${SPECIES[sp].icon ? SPECIES[sp].name + "種子" : "種子"}">` : `<span class="empty"></span>`;
   }
-  h += `</div><p class="note">播下新種子時，會先從袋子拿；袋子空了就隨機抽一顆：約 1/4 是稀有精靈，連續 5 顆沒抽到，第 6 顆一定是稀有。節日當天打開 App 會收到節日限定種子。</p></div>`;
+  h += `</div><p class="note">播下新種子時，會先從袋子拿；袋子空了就隨機抽一顆：約 1/4 是稀有精靈，連續 5 顆沒抽到，第 6 顆一定是稀有。節日當天打開 App 會收到節日限定種子；每天喝水滿 10 次（兩次至少隔 20 分鐘才算）也會送一顆。</p></div>`;
   const shown = Object.keys(SPECIES).filter(spShown), total = shown.length * 6;
   const got = Object.values(g.codex).reduce((n, c) => n + new Set([...Object.keys(c.forms), ...Object.keys(c.shiny)]).size, 0);
   h += `<div class="sec-title">精靈圖鑑（${got}/${total}）</div>`;
@@ -1876,7 +1884,7 @@ function renderChips(){
 let undoSnap = null, toastTimer = null;
 function drink(){
   const s = data.state;
-  undoSnap = { count:s.count, total:s.total, lastDrink:s.lastDrink, drinkAt:[...(s.drinkAt || [])] };
+  undoSnap = { count:s.count, total:s.total, lastDrink:s.lastDrink, drinkAt:[...(s.drinkAt || [])], seedDay:s.seedDay, bag:[...garden().bag] };
   s.count++; s.total++; s.lastDrink = Date.now();
   s.drinkAt = [...(s.drinkAt || []), nowMin()].slice(-40);
   save();
@@ -1889,10 +1897,30 @@ function drink(){
   } else {
     say(pick(LINES.drank));
   }
+  const seed = waterSeed();
+  if (seed){ setTimeout(() => { say(`今天喝滿 ${SEED_GOAL} 杯，送你一顆${SPECIES[seed].name}的種子，放進種子袋了 🎁`); rain("🌱"); }, 1600); cheerUntil = Date.now() + 5000; }
   render();
   setTimeout(render, 2600);
   showToast(`已記錄第 ${s.count} 次`);
   syncNow(true);   // 馬上告訴伺服器喝過了，15 分鐘內不吵你
+}
+// 喝水送種子：一天有效喝水滿 10 次送一顆（兩次至少隔 20 分鐘才算，防連按），每天一顆
+const SEED_GOAL = 10, SEED_GAP = 20;
+function spacedDrinks(list){
+  let n = 0, last = -1e9;
+  for (const m of [...list].sort((a, b) => a - b)) if (m - last >= SEED_GAP){ n++; last = m; }
+  return n;
+}
+function waterSeed(){
+  const s = data.state, g = garden();
+  if (s.seedDay === s.day || spacedDrinks(s.drinkAt || []) < SEED_GOAL) return null;
+  if (g.bag.length >= BAG_MAX){
+    if (s.seedFull !== s.day){ s.seedFull = s.day; save(); setTimeout(() => say(`今天喝滿 ${SEED_GOAL} 杯，本來要送你種子，可是種子袋滿了！先播一顆再喝一杯來領 🌱`), 1600); }
+    return null;
+  }
+  const sp = typeof drawSeed === "function" ? drawSeed(g) : pick(COMMON);
+  g.bag.push(sp); s.seedDay = s.day; save();
+  return sp;
 }
 function markHabit(h){
   const s = data.state, all = habitSlots(h), n = nowMin();
@@ -1915,6 +1943,7 @@ function markHabit(h){
 }
 function undo(){
   if (!undoSnap) return;
+  if (undoSnap.bag){ garden().bag = undoSnap.bag; delete undoSnap.bag; }   // 撤銷那一杯，送的種子也收回
   Object.assign(data.state, undoSnap); undoSnap = null;
   save(); syncNow(true); cheerUntil = 0; render(); hideToast();
   say("好，當我沒看到。但你還是要喝喔。");
@@ -2218,15 +2247,22 @@ const STICKERS = [
   ["s31","拉粑粑","💩"],["s32","心虛","😅"],["s33","你好棒！","🌟"]
 ];
 const STK = Object.fromEntries(STICKERS.map(([id, label, emo]) => [id, { label, emo }]));
-function stkHTML(id){
+// 舉牌子貼圖：糯糯舉著空白牌子，牌子上印使用者自己打的字
+const SIGNS = ["c01","c02","c03","c04"], SIGN_MAX = 8;
+const stkLabel = (id, text) => SIGNS.includes(id) ? `「${text || ""}」` : (STK[id] ? STK[id].label : "貼圖");
+function signFit(t){ const n = Array.from(t || "").length; return n <= 2 ? "s1" : n <= 4 ? "s2" : n <= 5 ? "s3" : "s4"; }
+function stkHTML(id, text = ""){
+  if (SIGNS.includes(id))
+    return `<span class="stk img"><span class="art"><img src="stickers/${id}.webp" alt="${esc(text)}"><span class="sign ${signFit(text)}">${esc(text)}</span></span></span>`;
   const s = STK[id] || { label:"貼圖", emo:"💌" };
   const img = STICKER_IMG && !!STK[id];
   return `<span class="stk${img ? " img" : ""}">${img ? `<img src="stickers/${id}.webp" alt="${s.label}">` : ""}<b>${s.emo}</b><small>${s.label}</small></span>`;
 }
 let famStkOpen = false;
+let famSignText = "";   // 舉牌子貼圖正在打的字
 let famTab = "home";   // 家園的分頁：home=家人、stats=數據
 function stickerPop(x, who){
-  $("#stkPopIn").innerHTML = stkHTML(x.sticker) + `<div class="who">${esc(who)} 傳來的</div>`;
+  $("#stkPopIn").innerHTML = stkHTML(x.sticker, x.text) + `<div class="who">${esc(who)} 傳來的</div>`;
   const el = $("#stkPop"); el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
   setTimeout(() => el.classList.remove("show"), 1900);
 }
@@ -2383,6 +2419,7 @@ function statItem(title, sub, rows, kind){
     <div class="strip"><div class="axis"><span></span><div><i style="left:0">0</i><i style="left:25%">6</i><i style="left:50%">12</i><i style="left:75%">18</i><i style="left:100%">24</i></div>${kind === "task" ? "<em></em>" : ""}</div>${strip}</div></div>`;
 }
 function famRender(){
+  if (document.activeElement && document.activeElement.id === "signText") return;   // 正在打字，先別重畫
   const box = $("#famBody");
   if (!pushReady() || !pushOn()){
     box.innerHTML = `<div class="card" style="padding:18px 16px"><p class="note" style="margin:0 0 12px">家人提醒要靠推播送到手機，請先到設定開啟「推播提醒」。</p><button class="btn primary" id="famGoPush">去開啟推播</button></div>`;
@@ -2456,8 +2493,10 @@ function famRender(){
     // 貼圖：只要是家人都能互傳
     const chat = (fam.stickers || []).filter(x => x.link === f.link).slice(0, 6).reverse();
     html += `<div class="frow"><div class="top"><span class="n">貼圖</span><button class="btn soft" id="famStk" style="width:auto;margin:0;padding:6px 14px">${famStkOpen ? "收起" : "😊 傳貼圖"}</button></div>`;
-    if (chat.length) html += `<div class="chat">${chat.map(x => `<div class="m${x.mine ? " mine" : ""}">${stkHTML(x.sticker)}<small class="t">${x.mine ? "你" : esc(f.nick || f.name)}・${new Date(x.at).toTimeString().slice(0,5)}</small></div>`).join("")}</div>`;
+    if (chat.length) html += `<div class="chat">${chat.map(x => `<div class="m${x.mine ? " mine" : ""}">${stkHTML(x.sticker, x.text)}<small class="t">${x.mine ? "你" : esc(f.nick || f.name)}・${new Date(x.at).toTimeString().slice(0,5)}</small></div>`).join("")}</div>`;
     else if (!famStkOpen) html += `<p class="note" style="margin:6px 0 0">還沒有貼圖，傳一個打聲招呼吧！</p>`;
+    if (famStkOpen) html += `<div class="signbox"><input id="signText" maxlength="${SIGN_MAX}" placeholder="✏️ 打字讓糯糯舉牌子（${SIGN_MAX} 字內）" value="${esc(famSignText)}" autocomplete="off">
+      <div class="stkgrid signs">${SIGNS.map(id => `<button data-stk="${id}" aria-label="舉牌子">${stkHTML(id, famSignText || "打字")}</button>`).join("")}</div></div>`;
     if (famStkOpen) html += `<div class="stkgrid">${STICKERS.map(([id]) => `<button data-stk="${id}" aria-label="${STK[id].label}">${stkHTML(id)}</button>`).join("")}</div>`;
     html += `</div>`;
     html += `<div class="row" style="border-top:1px solid #f3e7d8"><label for="famNick">你怎麼稱呼他</label><input type="text" id="famNick" maxlength="10" value="${esc(f.nick)}" placeholder="${esc(f.name)}"></div>
@@ -2532,16 +2571,24 @@ function famBind(f){
   B("#famStk", () => { famStkOpen = !famStkOpen; famRender(); if (famStkOpen) $(".stkgrid").scrollIntoView({ block:"center", behavior:"smooth" }); });
   document.querySelectorAll("[data-stk]").forEach(b => b.onclick = async () => {
     // 先顯示在聊天裡、立刻關掉選單，背景再送出；失敗才收回來
-    const id = b.dataset.stk, item = { link:f.link, sticker:id, mine:true, at:Date.now(), pending:true };
+    const id = b.dataset.stk, text = SIGNS.includes(id) ? famSignText.trim() : "";
+    if (SIGNS.includes(id) && !text){ $("#signText").focus(); showToast("先在上面打字，再選要舉哪一張牌子", false); return; }
+    const item = { link:f.link, sticker:id, text, mine:true, at:Date.now(), pending:true };
+    if (text) famSignText = "";
     fam.stickers = [item, ...(fam.stickers || [])];
     famStkOpen = false; famRender();
-    showToast(`已傳給${f.nick || f.name}：${STK[id].label}`, false);
-    try{ await api("/family/sticker", { id: deviceId(), link:f.link, sticker:id }); famLoad(); }
+    showToast(`已傳給${f.nick || f.name}：${stkLabel(id, text)}`, false);
+    try{ await api("/family/sticker", { id: deviceId(), link:f.link, sticker:id, text }); famLoad(); }
     catch(e){
-      fam.stickers = fam.stickers.filter(x => x !== item); famRender();
+      fam.stickers = fam.stickers.filter(x => x !== item); if (text) famSignText = text; famRender();
       showToast("貼圖沒傳出去，網路好像怪怪的，再試一次", false);
     }
   });
+  const si = $("#signText");
+  if (si) si.oninput = () => {   // 邊打字邊更新四張牌子
+    famSignText = Array.from(si.value).slice(0, SIGN_MAX).join("");
+    document.querySelectorAll(".signs .sign").forEach(x => { x.textContent = famSignText || "打字"; x.className = "sign " + signFit(famSignText || "打字"); });
+  };
   B("#famPoke", async () => { if (await famCall("poke", { link:f.link }, "戳到了！他的植物去催他了 👉")) famLoad(); });
   B("#famAdd", () => { famForm = { name:"", emoji:"", days:[0,1,2,3,4,5,6], times:["21:00"] }; famRender(); $(".fform").scrollIntoView({ block:"center", behavior:"smooth" }); });
   B("#famNick", async e => { const v = e.target.value.trim(); if (v !== (f.nick || "") && await famCall("nick", { link:f.link, nick:v }, "已更新暱稱")) famLoad(); }, "change");
