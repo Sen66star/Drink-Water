@@ -1770,7 +1770,7 @@ let cxShiny = {};
 let news = null, newsSel = "";
 async function newsLoad(){
   try{
-    const r = await fetch("news.json?t=" + Math.floor(Date.now() / 6e5), { cache:"no-cache" });
+    const r = await fetch((PREVIEW ? "news-preview.json" : "news.json") + "?t=" + Math.floor(Date.now() / 6e5), { cache:"no-cache" });   // 預覽版讀範例檔
     if (r.ok){ const j = await r.json(); news = (j.items || []).slice(0, 7); }
   }catch(e){}
   newsDot();
@@ -1804,7 +1804,7 @@ function renderNews(){
     <div class="nmeta">${[src.journal, src.date].filter(Boolean).map(esc).join("・")}${src.org ? `<br>${esc(src.org)}` : ""}</div>
     ${a.point ? `<div class="npoint">${esc(a.point)}</div>` : ""}
     <div class="nbody">${String(a.body || "").split(/\n+/).filter(Boolean).map(p => `<p>${esc(p)}</p>`).join("")}</div>
-    ${src.url ? `<a class="nsrc" href="${esc(src.url)}" target="_blank" rel="noopener">📄 原始論文：${esc(src.paper || src.url)}</a>` : ""}</article>`;
+    ${src.url ? `<a class="nsrc" href="${esc(src.url)}" target="_blank" rel="noopener">📄 看原始論文 ›</a>` : ""}${src.paper ? `<div class="nmeta" style="margin-top:4px;font-style:italic">${esc(src.paper)}</div>` : ""}</article>`;
   if (a.keywords && a.keywords.length)
     h += `<div class="ncard"><div class="nh">🔑 今日關鍵字</div><div class="nkeys">${a.keywords.map(k => `<div><b>${esc(k.k)}</b>：${esc(k.v)}</div>`).join("")}</div></div>`;
   const qz = a.quiz;
