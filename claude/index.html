@@ -238,6 +238,14 @@ body{transition:background .8s}
 .garden .empty{margin:auto;text-align:center;color:var(--f-sub);font-size:14px;line-height:1.7;padding:20px}
 .gplant{flex:0 0 auto;width:96px;display:flex;flex-direction:column;align-items:center;border-radius:14px;padding:4px 2px 6px;transition:background .2s}
 .gplant svg{width:84px;height:103px}
+.gplant .gimg{width:84px;height:107px;object-fit:contain}
+.gplant .gimg.thirsty{filter:saturate(.55) brightness(.97)}
+/* 月下桂晚上發光：金色光暈慢慢呼吸 */
+@keyframes moonGlow{0%,100%{filter:drop-shadow(0 0 6px #ffe08acc) drop-shadow(0 0 16px #ffd34d66)}50%{filter:drop-shadow(0 0 12px #ffe08aff) drop-shadow(0 0 30px #ffd34daa)}}
+.gimg.glow{animation:moonGlow 3.2s ease-in-out infinite}
+#plant.glow img{animation:gsway 4.5s ease-in-out infinite,moonGlow 3.2s ease-in-out infinite}
+.buddy.glow img{animation:petBreathe 3s ease-in-out infinite,moonGlow 3.2s ease-in-out infinite}
+.buddy.glow.hop img{animation:petHop .65s ease,moonGlow 3.2s ease-in-out infinite}
 .gplant .nm{font-size:14px;font-weight:800;margin-top:2px;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gplant .st{font-size:11.5px;font-weight:700;color:#7a5a40;background:#fff9;border-radius:999px;padding:1px 8px;margin-top:2px;white-space:nowrap}
 .gplant.sel{background:#ffffffb0;box-shadow:0 0 0 2px var(--f-accent) inset}
@@ -1118,7 +1126,7 @@ async function syncNow(keepalive){
                   sitTimes:s.sitTimes, sitDays:s.sitDays,
                   habits:(s.habits||[]).map(h => ({ id:h.id, name:h.name, emoji:h.emoji, on:h.on, days:h.days, times:h.times, lines:h.lines })) },
       state: { day:st.day, count:st.count, lastDrink:st.lastDrink, habitDone:todayDone(), total:st.total, lastHabit:st.lastHabit || null,
-              drinkAt:(st.drinkAt || []).slice(-40), habitAt:todayAt() }
+              drinkAt:(st.drinkAt || []).slice(-40), habitAt:todayAt(), pimg:potImgKey() }
     }, keepalive);
   }catch(e){ console.warn("sync failed", e); }
 }
@@ -1606,6 +1614,16 @@ const BUDDY_LINES = {
   nian:["吼！再不喝水我就要吃掉你……的年糕喔！","坐那麼久不動？本獸命令你站起來！……腰還好嗎？","哼，今天有喝夠水，算你厲害。"]
 };
 const plantImg = (sp, key, shiny) => `plants/${sp}_${key}${shiny ? "_shiny" : ""}.webp`;
+// 盆栽目前這張圖的檔名（不含 .webp），同步給家人的家園顯示
+function potImgKey(){
+  try{
+    const g = garden(), cur = g.cur, bl = cur.bloomed;
+    if (bl) return `${cur.sp}_${bl.form}_pot${bl.shiny ? "_shiny" : ""}`;
+    return `${cur.sp}_${GSTAGES[gStageOf(gDays(cur))].img}`;
+  }catch(e){ return null; }
+}
+// 月下桂：晚上桂花發光
+const isNight = () => document.documentElement.dataset.time === "night";
 const keyToNo = k => dayNo(+k.slice(0,4), +k.slice(5,7), +k.slice(8,10));
 const noToKey = n => { const d = new Date(n * 86400000); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`; };
 const todayNo = () => keyToNo(dayKey());
@@ -1723,6 +1741,7 @@ function renderPlant(md){
     p.classList.toggle("sleepy", md === "sleepy");
     lastPlantKey = key;
   }
+  $("#plant").classList.toggle("glow", cur.sp === "moon" && isNight());
   const nm = data.settings.plantName || "小芽";
   if (bl){
     const since = todayNo() - keyToNo(bl.day);
@@ -1738,6 +1757,7 @@ function renderPlant(md){
   const wasHidden = b.hidden;
   b.hidden = !bd || (bl && bd.sp === cur.sp && bd.shiny === bl.shiny);   // 跟盆栽裡的是同一隻就不重複顯示
   if (wasHidden !== b.hidden && petGeo && !petEvent) PETS.forEach(p => p.el && petMove(p, ...petHome(p)));   // 夥伴出現／離開時小雞換位置
+  b.classList.toggle("glow", !!bd && bd.sp === "moon" && isNight());
   if (bd){
     const src = plantImg(bd.sp, "idle", bd.shiny);
     const im = b.querySelector("img");
@@ -2582,7 +2602,7 @@ function famRender(){
     const jump = fresh && fresh.at > (famSeenAct[f.link] || 0) && famSeenAct[f.link] !== undefined;
     famSeenAct[f.link] = Math.max(famSeenAct[f.link] || 0, fresh ? fresh.at : 0);
     html += `<button class="gplant${f.link === famSel ? " sel" : ""}${jump ? " jump" : ""}" data-link="${f.link}">
-      <svg viewBox="0 -30 200 245">${plantSVG(st, md, {})}</svg>
+      ${pl && pl.pimg ? `<img class="gimg${md === "thirsty" ? " thirsty" : ""}${pl.pimg.startsWith("moon_") && isNight() ? " glow" : ""}" src="plants/${pl.pimg}.webp" alt="">` : `<svg viewBox="0 -30 200 245">${plantSVG(st, md, {})}</svg>`}
       <span class="nm">${esc(f.nick || f.name)}</span><span class="st${fresh ? " fresh" : ""}">${tag}</span></button>`;
   });
   html += `</div>`;

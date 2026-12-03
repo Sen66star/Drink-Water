@@ -591,7 +591,7 @@ function plantOf(row) {
   const past = slots(s).filter(m => m <= now.min).length;
   const count = st.day === now.day ? (Number(st.count) || 0) : 0;
   return { total: Number(st.total) || 0, owe: Math.max(0, past - count), plantName: s.plantName || "小芽",
-    lastDrink: Number(st.lastDrink) || 0, lastHabit: st.lastHabit || null };
+    lastDrink: Number(st.lastDrink) || 0, lastHabit: st.lastHabit || null, pimg: st.pimg || null };
 }
 
 async function familyApi(action, b, env, h) {
@@ -906,7 +906,8 @@ async function handle(req, env) {
     const habitAt = {};
     if (st.habitAt && typeof st.habitAt === "object")
       for (const [k, v] of Object.entries(st.habitAt).slice(0, 60)) { const m = mins(v); if (m !== null) habitAt[String(k).slice(0, 48)] = m; }
-    const state = { day: String(st.day || "").slice(0, 10), count: Number(st.count) || 0, lastDrink: Number(st.lastDrink) || 0, habitDone: hd, total: Number(st.total) || 0, lastHabit: lh, drinkAt, habitAt };
+    const pimg = typeof st.pimg === "string" && /^[a-z]{2,12}_[a-z_]{3,24}$/.test(st.pimg) ? st.pimg : null;   // 目前盆栽的圖（植物精靈），家園顯示用
+    const state = { day: String(st.day || "").slice(0, 10), count: Number(st.count) || 0, lastDrink: Number(st.lastDrink) || 0, habitDone: hd, total: Number(st.total) || 0, lastHabit: lh, drinkAt, habitAt, pimg };
     let tz = String(b.tz || "Asia/Taipei").slice(0, 64);
     try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch (e) { tz = "Asia/Taipei"; }
     await env.DB.prepare(`INSERT INTO subs (id, sub, settings, state, tz, updated) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
