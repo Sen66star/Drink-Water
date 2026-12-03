@@ -78,6 +78,7 @@ body{transition:background .8s}
 .topbar .grow{flex:1}
 .famchip{position:relative;display:flex;align-items:center;gap:5px;color:var(--ink);font-size:16px;font-weight:800;padding:9px 16px;min-height:40px;background:#ffffffd9;box-shadow:0 2px 8px #1a5c8f1f}
 .famchip:active{transform:scale(.95)}
+.newschip{padding:9px 11px;font-size:18px}
 .famchip .dot{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#ff4d4f;border:2px solid #fff;display:none}
 .famchip.new .dot{display:block}
 .iconbtn{width:40px;height:40px;border-radius:50%;background:#ffffffb3;display:grid;place-items:center}
@@ -184,6 +185,35 @@ body{transition:background .8s}
   -webkit-user-select:text;user-select:text}
 #settings.open{transform:translateY(0)}
 .s-wrap{max-width:480px;margin:0 auto}
+/* ---------- 每日新知（紙張色獨立頁） ---------- */
+#news{position:fixed;inset:0;z-index:6;background:#f6f3ec;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  transform:translateX(100%);transition:transform .35s ease;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 40px);
+  -webkit-user-select:text;user-select:text;--n-ink:#27333a;--n-sub:#6b7a80;--n-accent:#2f7d6b;--n-soft:#e3efe9;color:var(--n-ink)}
+#news.open{transform:translateX(0)}
+#news .s-head{background:#f6f3ec}
+#news .done{color:var(--n-accent)}
+.ndays{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;-webkit-overflow-scrolling:touch}
+.ndays button{flex:none;border:0;border-radius:12px;padding:7px 12px;background:#fff;color:var(--n-sub);font-weight:700;font-size:13.5px;line-height:1.25;text-align:center}
+.ndays button b{display:block;font-size:15px;color:var(--n-ink)}
+.ndays button.on{background:var(--n-accent);color:#dff0ea}.ndays button.on b{color:#fff}
+.ncard{background:#fff;border-radius:20px;padding:20px 18px;box-shadow:0 2px 10px #2733390d;margin-bottom:14px}
+.ntag{display:inline-block;font-size:12.5px;font-weight:800;color:var(--n-accent);background:var(--n-soft);border-radius:999px;padding:3px 10px}
+.ncard h2{font-size:22px;line-height:1.4;margin:10px 0 6px}
+.nmeta{font-size:12.5px;color:var(--n-sub);line-height:1.55}
+.npoint{margin:14px 0;padding:12px 14px;border-left:4px solid var(--n-accent);background:#f3f8f5;border-radius:0 12px 12px 0;font-weight:700;line-height:1.65}
+.nbody p{font-size:16.5px;line-height:1.85;margin:0 0 12px}
+.nkeys{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.nkeys div{font-size:14.5px;line-height:1.6}.nkeys b{color:var(--n-accent)}
+.nsrc{display:block;margin-top:14px;font-size:13px;color:var(--n-accent);word-break:break-all}
+.nh{font-size:15px;font-weight:900;margin:0 0 10px;color:var(--n-ink)}
+.nquiz .q{font-size:16.5px;font-weight:700;line-height:1.6;margin-bottom:12px}
+.nquiz button.opt{display:block;width:100%;text-align:left;border:1.5px solid #dde5e2;background:#fff;border-radius:14px;padding:12px 14px;margin:0 0 8px;font-size:15.5px;line-height:1.5;color:var(--n-ink)}
+.nquiz button.opt.right{border-color:#2f9a4a;background:#e5f4e8}
+.nquiz button.opt.wrong{border-color:#d0574a;background:#fbe9e6}
+.nquiz button.opt:disabled{opacity:1}
+.nquiz .ex{margin-top:6px;font-size:14.5px;line-height:1.7;color:var(--n-sub)}
+.nempty{text-align:center;color:var(--n-sub);padding:60px 10px;line-height:1.8}
+
 /* ---------- 家園（暖色獨立配色） ---------- */
 #family{position:fixed;inset:0;z-index:6;background:#fbf4ea;overflow-y:auto;-webkit-overflow-scrolling:touch;
   transform:translateX(100%);transition:transform .35s ease;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 32px);
@@ -634,6 +664,7 @@ input[type=text]{width:140px;text-align:right}
     <span class="chip" id="dateChip"></span>
     <span class="chip" id="streakChip"></span>
     <span class="grow"></span>
+    <button class="chip famchip newschip" id="openNews" aria-label="每日新知">🔬<span class="dot"></span></button>
     <button class="chip famchip" id="openFamily" aria-label="家園">❤️ 家園<span class="dot"></span></button>
     <button class="iconbtn" id="openSettings" aria-label="設定">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
@@ -677,6 +708,14 @@ input[type=text]{width:140px;text-align:right}
   <div class="s-wrap">
     <div class="s-head"><h1>家園</h1><button class="done" id="closeFamily">完成</button></div>
     <div id="famBody"></div>
+  </div>
+</section>
+
+<!-- ---------- 每日新知 ---------- -->
+<section id="news" aria-label="每日新知">
+  <div class="s-wrap">
+    <div class="s-head"><h1>每日新知</h1><button class="done" id="closeNews">完成</button></div>
+    <div id="newsBody"></div>
   </div>
 </section>
 
@@ -1727,6 +1766,67 @@ function showWake(){
 
 /* ---------- 圖鑑頁 ---------- */
 let cxShiny = {};
+/* ================== 每日新知：排程每天早上寫好放在 news.json（只留近 7 天） ================== */
+let news = null, newsSel = "";
+async function newsLoad(){
+  try{
+    const r = await fetch("news.json?t=" + Math.floor(Date.now() / 6e5), { cache:"no-cache" });
+    if (r.ok){ const j = await r.json(); news = (j.items || []).slice(0, 7); }
+  }catch(e){}
+  newsDot();
+  return news;
+}
+function newsDot(){
+  let seen = ""; try{ seen = localStorage.getItem("hoshuila-news-seen") || ""; }catch(e){}
+  const top = news && news[0] ? news[0].date : "";
+  $("#openNews").classList.toggle("new", !!top && top !== seen && !$("#news").classList.contains("open"));
+}
+async function openNews(){
+  $("#news").classList.add("open");
+  if (!news) $("#newsBody").innerHTML = `<div class="nempty">載入中…</div>`;
+  else renderNews();
+  await newsLoad();
+  if (news && news[0]){ try{ localStorage.setItem("hoshuila-news-seen", news[0].date); }catch(e){} }
+  renderNews(); newsDot();
+}
+function closeNews(){ $("#news").classList.remove("open"); newsDot(); }
+const WD = "日一二三四五六";
+function renderNews(){
+  const box = $("#newsBody");
+  if (!news || !news.length){ box.innerHTML = `<div class="nempty">今天的新知還在路上 📮<br>每天早上 8 點左右會放上新的一篇。</div>`; return; }
+  if (!news.find(x => x.date === newsSel)) newsSel = news[0].date;
+  const a = news.find(x => x.date === newsSel);
+  const today = dayKey();
+  let h = `<div class="ndays">${news.map(x => { const d = new Date(x.date + "T00:00:00");
+    return `<button data-nd="${x.date}" class="${x.date === newsSel ? "on" : ""}"><b>${x.date === today ? "今天" : `${d.getMonth() + 1}/${d.getDate()}`}</b>週${WD[d.getDay()]}</button>`; }).join("")}</div>`;
+  const src = a.source || {};
+  h += `<article class="ncard">${a.field ? `<span class="ntag">${esc(a.field)}</span>` : ""}<h2>${esc(a.title)}</h2>
+    <div class="nmeta">${[src.journal, src.date].filter(Boolean).map(esc).join("・")}${src.org ? `<br>${esc(src.org)}` : ""}</div>
+    ${a.point ? `<div class="npoint">${esc(a.point)}</div>` : ""}
+    <div class="nbody">${String(a.body || "").split(/\n+/).filter(Boolean).map(p => `<p>${esc(p)}</p>`).join("")}</div>
+    ${src.url ? `<a class="nsrc" href="${esc(src.url)}" target="_blank" rel="noopener">📄 原始論文：${esc(src.paper || src.url)}</a>` : ""}</article>`;
+  if (a.keywords && a.keywords.length)
+    h += `<div class="ncard"><div class="nh">🔑 今日關鍵字</div><div class="nkeys">${a.keywords.map(k => `<div><b>${esc(k.k)}</b>：${esc(k.v)}</div>`).join("")}</div></div>`;
+  const qz = a.quiz;
+  if (qz && qz.options){
+    const ans = (data.news && data.news[a.date]);
+    h += `<div class="ncard nquiz"><div class="nh">🧠 小測驗</div><div class="q">${esc(qz.q)}</div>
+      ${qz.options.map((o, i) => { const cls = ans === undefined ? "" : i === qz.answer ? " right" : i === ans ? " wrong" : "";
+        return `<button class="opt${cls}" data-qi="${i}" ${ans === undefined ? "" : "disabled"}>${"ABCD"[i]}. ${esc(o)}</button>`; }).join("")}
+      ${ans === undefined ? "" : `<div class="ex">${ans === qz.answer ? "✅ 答對了！" : `❌ 正確答案是 ${"ABCD"[qz.answer]}。`}${esc(qz.explain || "")}</div>`}</div>`;
+  }
+  box.innerHTML = h;
+  box.querySelectorAll("[data-nd]").forEach(b => b.onclick = () => { newsSel = b.dataset.nd; renderNews(); $("#news").scrollTop = 0; });
+  box.querySelectorAll("[data-qi]").forEach(b => b.onclick = () => {
+    const i = Number(b.dataset.qi);
+    data.news = data.news || {};
+    if (data.news[a.date] !== undefined) return;
+    data.news[a.date] = i;
+    for (const k of Object.keys(data.news)) if (k < dayKey(new Date(Date.now() - 30 * 864e5))) delete data.news[k];
+    if (i === qz.answer){ data.state.total++; showToast("答對了！植物多長了一點 🌱", false); rain("⭐"); say("答對了！你今天又變聰明了一點 🧠"); }
+    save(); renderNews(); render();
+  });
+}
 function openCodex(){ renderCodex(); $("#codex").classList.add("open"); }
 function closeCodex(){ $("#codex").classList.remove("open"); lastPlantKey = ""; render(); }
 function renderCodex(){
@@ -1852,7 +1952,7 @@ function render(){
   const d = new Date();
   $("#dateChip").textContent = `${d.getMonth()+1}/${d.getDate()} 週${"日一二三四五六"[d.getDay()]}`;
   const streak = s.streak + (G && s.count >= G ? 1 : 0);
-  $("#streakChip").innerHTML = `🔥 連續達標 <b>${streak}</b> 天`;
+  $("#streakChip").innerHTML = `🔥 <b>${streak}</b> 天`; $("#streakChip").title = `連續達標 ${streak} 天`;
 
   const next = slots().find(m => m > n);
   $("#nextText").innerHTML = isQuiet(n) ? "勿擾中，安靜陪你 🌙"
@@ -2877,6 +2977,9 @@ $("#plantName").addEventListener("input", e => { data.settings.plantName = e.tar
 $("#pushBtn").addEventListener("click", enablePush);
 $("#openFamily").addEventListener("click", openFamily);
 $("#openCodex").addEventListener("click", openCodex);
+$("#openNews").addEventListener("click", openNews);
+$("#closeNews").addEventListener("click", closeNews);
+newsLoad();
 $("#plantSeed").addEventListener("click", plantNewSeed);
 $("#closeCodex").addEventListener("click", closeCodex);
 $("#buddy").addEventListener("click", () => {
@@ -2910,7 +3013,7 @@ $("#resetAll").addEventListener("click", () => {
   say("我又變回種子了…這次要好好照顧我喔。");
 });
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden){ tick(); syncNow(); famLoad(); }        // 回到 App：順便同步（跨日、訂閱更新、家人）
+  if (!document.hidden){ tick(); syncNow(); famLoad(); newsLoad(); }        // 回到 App：順便同步（跨日、訂閱更新、家人）
   else if (syncTimer) syncNow(true);                 // 離開 App 前把還沒送的設定送出去
 });
 
