@@ -3054,6 +3054,17 @@ $("#bannerHelpBtn").addEventListener("click", () => {
 });
 $("#pushOffBtn").addEventListener("click", disablePush);
 $("#testBtn").addEventListener("click", testPush);
+// 備份手機裡才有的資料（圖鑑、種子袋、盆栽進度、新知測驗）到伺服器，刪掉主畫面 App 後可以用還原碼拿回來
+let lastBackup = "";
+function backupNow(keepalive){
+  if (PREVIEW) return;
+  const d = JSON.stringify({ v:1, garden:data.garden || null, news:data.news || {} });
+  if (d === lastBackup || d.length > 150000) return;
+  api("/backup", { id: deviceId(), data: d }, keepalive).then(() => { lastBackup = d; }).catch(() => {});
+}
+setTimeout(() => backupNow(), 4000);
+setInterval(() => { if (!document.hidden) backupNow(); }, 10 * 60 * 1000);
+
 // 還原舊資料：用舊的裝置 ID（還原碼）把伺服器上的設定、紀錄拿回來，之後就用舊 ID，家園的家人連結也會回來
 $("#restoreBtn").addEventListener("click", async () => {
   const old = $("#restoreCode").value.trim();
@@ -3077,7 +3088,22 @@ $("#restoreBtn").addEventListener("click", async () => {
       st.habitDone = { ...(o.habitDone || {}), ...(st.habitDone || {}) };
     }
   }
+  const bk = r.backup;
+  if (bk && bk.garden && bk.garden.cur){
+    const g = garden(), o = bk.garden;
+    const fresh = !g.blooms && !Object.keys(g.codex || {}).length && !(g.bag || []).length;
+    if (fresh) data.garden = o;
+    else {   // 兩邊都有東西：圖鑑合併、種子袋合併、盆栽留養比較久的那盆
+      g.codex = { ...(o.codex || {}), ...(g.codex || {}) };
+      g.bag = [...new Set([...(g.bag || []), ...(o.bag || [])])].slice(0, BAG_MAX);
+      g.blooms = Math.max(g.blooms || 0, o.blooms || 0);
+      if (o.cur && keyToNo(o.cur.planted) < keyToNo(g.cur.planted)) g.cur = o.cur;
+      if (!g.buddy && o.buddy) g.buddy = o.buddy;
+    }
+  }
+  if (bk && bk.news) data.news = { ...bk.news, ...(data.news || {}) };
   save(); fillSettings(); render();
+  lastBackup = ""; backupNow();
   if (pushOn()) syncNow();
   famLoad();
   $("#restoreCode").value = "";
@@ -3095,7 +3121,7 @@ $("#resetAll").addEventListener("click", () => {
 });
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden){ tick(); syncNow(); famLoad(); newsLoad(); }        // 回到 App：順便同步（跨日、訂閱更新、家人）
-  else if (syncTimer) syncNow(true);                 // 離開 App 前把還沒送的設定送出去
+  else { if (syncTimer) syncNow(true); backupNow(true); }   // 離開 App 前把還沒送的設定送出去、備份圖鑑
 });
 
 /* ================== 繁簡切換：選簡體時，整個畫面即時轉成簡體字 ==================

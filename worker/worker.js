@@ -259,6 +259,8 @@ async function ensureTable(env) {
   // 數據概覽：指派任務實際完成的時間、每天喝水次數和時間
   try { await env.DB.prepare("ALTER TABLE donelog ADD COLUMN at TEXT NOT NULL DEFAULT '{}'").run(); } catch (e) {}
   try { await env.DB.prepare("ALTER TABLE stickers ADD COLUMN text TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}   // 舉牌子貼圖的字
+  // 手機裡才有的資料（圖鑑、種子袋、盆栽進度、新知測驗）的備份，用還原碼可以拿回來
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS backup (id TEXT PRIMARY KEY, data TEXT NOT NULL, updated INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS daylog (uid TEXT NOT NULL, day TEXT NOT NULL, water INTEGER NOT NULL, goal INTEGER NOT NULL, times TEXT NOT NULL, PRIMARY KEY (uid, day))").run();
   tableReady = true;
 }
@@ -959,15 +961,26 @@ async function handle(req, env) {
 
   // 還原舊資料：iPhone 刪掉主畫面 App 再加回來會換成新的裝置 ID，用舊 ID 把設定、紀錄拿回來
   // 舊 ID 是一長串亂碼，只有本人能從 Cloudflare 查到，所以拿 ID 本身當鑰匙
+  if (path === "/backup") {
+    const d = String(b.data || "");
+    if (d.length > 150000) return json({ error: "備份太大" }, 413, h);
+    try { JSON.parse(d); } catch (e) { return json({ error: "備份格式不對" }, 400, h); }
+    await env.DB.prepare("INSERT INTO backup (id, data, updated) VALUES (?1, ?2, ?3) ON CONFLICT(id) DO UPDATE SET data = ?2, updated = ?3")
+      .bind(b.id, d, Date.now()).run();
+    return json({ ok: true }, 200, h);
+  }
+
   if (path === "/restore") {
     const old = String(b.old || "").trim();
     if (!/^[0-9a-z-]{16,64}$/i.test(old)) return json({ error: "還原碼格式不對" }, 400, h);
     const row = await env.DB.prepare("SELECT settings, state FROM subs WHERE id = ?").bind(old).first();
     const fu = await env.DB.prepare("SELECT name FROM fam_users WHERE id = ?").bind(old).first();
-    if (!row && !fu) return json({ error: "找不到這個還原碼的資料" }, 404, h);
-    let settings = null, state = null;
+    const bk = await env.DB.prepare("SELECT data FROM backup WHERE id = ?").bind(old).first();
+    if (!row && !fu && !bk) return json({ error: "找不到這個還原碼的資料" }, 404, h);
+    let settings = null, state = null, backup = null;
     try { if (row) { settings = JSON.parse(row.settings); state = JSON.parse(row.state); } } catch (e) {}
-    return json({ ok: true, settings, state, name: fu ? fu.name : "" }, 200, h);
+    try { if (bk) backup = JSON.parse(bk.data); } catch (e) {}
+    return json({ ok: true, settings, state, backup, name: fu ? fu.name : "" }, 200, h);
   }
 
   if (path === "/test") {
