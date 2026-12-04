@@ -93,7 +93,7 @@ body{transition:background .8s}
 .bubble{position:relative;width:min(100%,420px);background:var(--card);border-radius:18px;padding:9px 16px 10px;font-size:14px;line-height:1.45;
   box-shadow:0 6px 18px #2f6e9a1f;text-align:center;font-weight:600;min-height:40px;text-wrap:balance}
 .bubble{flex-shrink:0}   /* 位置由 fitStage() 算：避開太陽／月亮 */
-.stage-area{padding-bottom:10px}
+.stage-area{padding-bottom:18px}
 .bubble::after{content:"";position:absolute;z-index:-1;left:50%;bottom:-8px;width:16px;height:16px;background:var(--card);transform:translateX(-50%) rotate(45deg);border-radius:3px}
 .bubble.pop{animation:pop .35s ease}
 @keyframes pop{0%{transform:scale(.85);opacity:.4}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
