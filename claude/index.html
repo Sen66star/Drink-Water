@@ -92,7 +92,7 @@ body{transition:background .8s}
 .stage-area{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding-top:10px}
 .bubble{position:relative;width:min(100%,420px);background:var(--card);border-radius:18px;padding:9px 16px 10px;font-size:14px;line-height:1.45;
   box-shadow:0 6px 18px #2f6e9a1f;text-align:center;font-weight:600;min-height:40px;text-wrap:balance}
-.bubble{flex-shrink:0}   /* 位置由 fitStage() 算：避開太陽／月亮 */
+.bubble{flex-shrink:0}
 .stage-area{padding-bottom:18px}
 .bubble::after{content:"";position:absolute;z-index:-1;left:50%;bottom:-8px;width:16px;height:16px;background:var(--card);transform:translateX(-50%) rotate(45deg);border-radius:3px}
 .bubble.pop{animation:pop .35s ease}
@@ -1451,13 +1451,13 @@ function skySVG(t){
   let g = "";
   const r = rnd(7);
   if (t.time === "morning"){
-    g += `<circle cx="70" cy="190" r="62" fill="#fff1c9" opacity=".45"/><circle cx="70" cy="190" r="30" fill="#ffd27d"/>`;
+    g += `<circle cx="70" cy="92" r="58" fill="#fff1c9" opacity=".45"/><circle cx="70" cy="92" r="28" fill="#ffd27d"/>`;
     g += cloud(220, 120, 1, .7, true) + cloud(40, 300, .7, .55, false);
   } else if (t.time === "noon"){
     g += `<circle cx="330" cy="92" r="58" fill="#fff7cf" opacity=".5"/><circle cx="330" cy="92" r="28" fill="#ffe17a"/>`;
     g += cloud(60, 130, 1.1, .95, true) + cloud(250, 230, .8, .9, false) + cloud(-40, 330, .6, .85, false);
   } else if (t.time === "dusk"){
-    g += `<circle cx="300" cy="300" r="80" fill="#ffb38a" opacity=".35"/><circle cx="300" cy="300" r="36" fill="#ff9a5a"/>`;
+    g += `<circle cx="320" cy="104" r="58" fill="#ffb38a" opacity=".35"/><circle cx="320" cy="104" r="30" fill="#ff9a5a"/>`;
     g += cloud(80, 160, 1, .45, true) + cloud(260, 220, .7, .4, false);
     for (let i = 0; i < 6; i++) g += `<circle class="star" cx="${Math.round(r()*400)}" cy="${Math.round(r()*120)+10}" r="1.2" fill="#fff" style="animation-delay:${(r()*3).toFixed(1)}s"/>`;
   } else {
@@ -1467,8 +1467,9 @@ function skySVG(t){
   }
   const f = t.fest, night = t.time === "night";
   if (f === "midautumn"){
-    g += `<circle cx="310" cy="120" r="70" fill="#fff6d2" opacity="${night ? .18 : .12}"/><circle cx="310" cy="120" r="42" fill="#fff1b8" opacity="${night ? 1 : .75}"/>`
-       + `<g opacity=".35" fill="#d9c27a"><ellipse cx="302" cy="128" rx="9" ry="7"/><ellipse cx="296" cy="117" rx="2.5" ry="7" transform="rotate(-15 296 117)"/><ellipse cx="301" cy="116" rx="2.5" ry="7" transform="rotate(10 301 116)"/><circle cx="314" cy="131" r="3"/></g>`;
+    g += `<g transform="translate(0,-24) translate(310,120) scale(.86) translate(-310,-120)">`
+       + `<circle cx="310" cy="120" r="70" fill="#fff6d2" opacity="${night ? .18 : .12}"/><circle cx="310" cy="120" r="42" fill="#fff1b8" opacity="${night ? 1 : .75}"/>`
+       + `<g opacity=".35" fill="#d9c27a"><ellipse cx="302" cy="128" rx="9" ry="7"/><ellipse cx="296" cy="117" rx="2.5" ry="7" transform="rotate(-15 296 117)"/><ellipse cx="301" cy="116" rx="2.5" ry="7" transform="rotate(10 301 116)"/><circle cx="314" cy="131" r="3"/></g></g>`;
   }
   if (f === "halloween"){
     if (night) g += `<circle cx="310" cy="110" r="40" fill="#ffb347" opacity=".9"/>`;
@@ -1515,7 +1516,6 @@ function applyTheme(){
   const root = document.documentElement;
   root.dataset.time = t.time; root.dataset.fest = t.fest || "";
   $("#sky").innerHTML = skySVG(t);
-  requestAnimationFrame(() => { fitStage(); try{ petMeasure(); PETS.forEach(petDraw); }catch(e){} });
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = getComputedStyle(root).getPropertyValue("--sky1").trim() || "#eaf7ff";
   lastPlantKey = "";   // 裝扮可能變了，重畫植物
@@ -1977,36 +1977,6 @@ function say(text){
   const b = $("#bubble");
   b.textContent = fill(text);
   b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
-  fitStage();
-}
-// 對話框放在太陽／月亮下面（不碰到光暈）；空間不夠就把盆栽小雞區縮小，讓下方卡片不被「我喝了」蓋住
-function fitStage(){
-  const b = $("#bubble"), area = $(".stage-area"), yard = $("#yard");
-  if (!b || !area) return;
-  b.style.marginTop = "0px"; yard.style.zoom = "";
-  let low = 0;
-  document.querySelectorAll("#sky svg circle").forEach(c => {
-    if (Number(c.getAttribute("r")) < 25) return;   // 只看太陽、月亮和它們的光暈
-    const r = c.getBoundingClientRect(); if (r.width) low = Math.max(low, r.bottom);
-  });
-  const top = b.getBoundingClientRect().top;
-  if (low > top - 10) b.style.marginTop = Math.ceil(low + 10 - top) + "px";
-  const over = area.scrollHeight - area.clientHeight;
-  if (over > 0){
-    const h = yard.getBoundingClientRect().height;
-    if (h) yard.style.zoom = Math.max(.6, (h - over - 4) / h).toFixed(3);
-  }
-  const btn = $("#drinkBtn").getBoundingClientRect(), meta = $(".plant-meta").getBoundingClientRect();
-  window.__fit = `光${Math.round(low)} 框${Math.round(top)}+${b.style.marginTop} 區${area.scrollHeight}/${area.clientHeight} 縮${yard.style.zoom || 1} 卡${Math.round(meta.bottom)} 鈕${Math.round(btn.top)} 高${innerHeight}`;
-}
-// 植物圖片載入、長大、卡片文字變多時版面會變：一有變化就再檢查一次（只在真的擠到時才重算，不會一直跳）
-if (window.ResizeObserver){
-  const ro = new ResizeObserver(() => requestAnimationFrame(() => {
-    const area = $(".stage-area"); if (!area) return;
-    const btn = $("#drinkBtn").getBoundingClientRect(), meta = $(".plant-meta").getBoundingClientRect();
-    if (area.scrollHeight > area.clientHeight + 1 || meta.bottom > btn.top - 8) fitStage();
-  }));
-  ["#plant", ".plant-meta", "#habitChips", "#bubble"].forEach(sel => { const el = document.querySelector(sel); if (el) ro.observe(el); });
 }
 function moodLine(){
   const m = mood();
@@ -2210,7 +2180,7 @@ function openSettings(){ fillSettings(); $("#settings").classList.add("open"); s
 function showVer(){
   const sw = navigator.serviceWorker, el = $("#appVer");
   if (!sw || !sw.controller){ el.textContent = "版本：網頁版"; return; }
-  const h = e => { if (e.data && e.data.type === "ver"){ sw.removeEventListener("message", h); el.textContent = "版本：" + e.data.v.replace("hoshuila-", "") + "｜" + (window.__fit || "未量"); } };
+  const h = e => { if (e.data && e.data.type === "ver"){ sw.removeEventListener("message", h); el.textContent = "版本：" + e.data.v.replace("hoshuila-", ""); } };
   sw.addEventListener("message", h); sw.controller.postMessage("ver");
 }
 function closeSettings(){ $("#settings").classList.remove("open"); lastPlantKey = ""; render(); }
@@ -3014,7 +2984,7 @@ function initPets(){
     });
     setTimeout(() => petAct(p), 1500 + i * 1700);
   });
-  addEventListener("resize", () => { fitStage(); petMeasure(); PETS.forEach(petDraw); });
+  addEventListener("resize", () => { petMeasure(); PETS.forEach(petDraw); });
 }
 
 /* ================== 綁定事件 ================== */
