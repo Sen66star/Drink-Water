@@ -877,6 +877,14 @@ input[type=text]{width:140px;text-align:right}
       </div>
     </div>
 
+    <div class="sec-title">還原舊資料</div>
+    <div class="card">
+      <p class="note" style="margin:0 0 8px">刪掉主畫面的 App 再重新加入後，可以用「還原碼」把舊的提醒設定、自訂習慣、喝水總次數和家園拿回來。</p>
+      <input id="restoreCode" placeholder="貼上還原碼" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1.5px solid #d6e4ee;font-size:15px">
+      <button class="btn soft" id="restoreBtn" style="margin-top:8px">還原</button>
+      <p class="note" id="myCode" style="margin:10px 0 0;font-size:12px;word-break:break-all"></p>
+    </div>
+
     <div class="sec-title">其他</div>
     <div class="card">
       <button class="btn soft" id="resetToday">今天的次數歸零</button>
@@ -2188,7 +2196,7 @@ function showReminder(main, tail, tag){
 }
 
 /* ================== 設定頁 ================== */
-function openSettings(){ fillSettings(); $("#settings").classList.add("open"); showVer(); }
+function openSettings(){ fillSettings(); $("#settings").classList.add("open"); showVer(); $("#myCode").textContent = "你現在的還原碼：" + deviceId(); }
 // 設定最下面顯示目前用的是哪一版（排查「改了卻沒更新」用）
 function showVer(){
   const sw = navigator.serviceWorker, el = $("#appVer");
@@ -3067,6 +3075,35 @@ $("#bannerHelpBtn").addEventListener("click", () => {
 });
 $("#pushOffBtn").addEventListener("click", disablePush);
 $("#testBtn").addEventListener("click", testPush);
+// 還原舊資料：用舊的裝置 ID（還原碼）把伺服器上的設定、紀錄拿回來，之後就用舊 ID，家園的家人連結也會回來
+$("#restoreBtn").addEventListener("click", async () => {
+  const old = $("#restoreCode").value.trim();
+  if (!old){ $("#restoreCode").focus(); return; }
+  if (old === deviceId()){ showToast("這就是你現在的還原碼喔", false); return; }
+  let r;
+  try{ r = await api("/restore", { id: deviceId(), old }); }
+  catch(e){ showToast(e.message || "還原失敗，確認一下還原碼", false); return; }
+  try{ localStorage.setItem("hoshuila-id", old); }catch(e){}
+  if (r.settings){
+    const keep = data.settings;
+    data.settings = { ...keep, ...r.settings };
+    if (Array.isArray(r.settings.habits)) data.settings.habits = r.settings.habits.map(h => ({ ...h, created: h.created || Date.now() }));
+  }
+  if (r.state){
+    const st = data.state, o = r.state;
+    st.total = Math.max(Number(st.total) || 0, Number(o.total) || 0);
+    if (o.day === st.day){
+      st.count = Math.max(st.count, Number(o.count) || 0);
+      st.drinkAt = [...new Set([...(o.drinkAt || []), ...(st.drinkAt || [])])].sort((a, b) => a - b);
+      st.habitDone = { ...(o.habitDone || {}), ...(st.habitDone || {}) };
+    }
+  }
+  save(); fillSettings(); render();
+  if (pushOn()) syncNow();
+  famLoad();
+  $("#restoreCode").value = "";
+  showToast(`還原好了${r.name ? `，歡迎回來 ${r.name}` : ""} 🌱`, false);
+});
 $("#resetToday").addEventListener("click", () => {
   if (!confirm("把今天的次數歸零？")) return;
   data.state.count = 0; save(); render(); closeSettings(); say("好，今天重新開始，這次別偷懶。");

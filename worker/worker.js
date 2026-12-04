@@ -220,6 +220,7 @@ export async function encryptPayload(sub, text) {
 }
 
 async function sendPush(sub, payload, env) {
+  if (!sub || !sub.endpoint) return new Response(null, { status: 410 });   // 推播已關閉或失效
   const body = await encryptPayload(sub, JSON.stringify(payload));
   return fetch(sub.endpoint, {
     method: "POST",
@@ -293,6 +294,7 @@ async function runSchedule(env) {
   await Promise.all(results.map(async row => {
     try {
       const s = JSON.parse(row.settings), st = JSON.parse(row.state), sub = JSON.parse(row.sub);
+      if (!sub || !sub.endpoint) return;   // 推播已關閉或失效的，資料保留但不推
       const now = localNow(row.tz);
       // 家人幫我設的提醒，跟自己的習慣一起排
       const mine = (fam.byTo[row.id] || []).filter(a => !a.paused);
@@ -303,7 +305,8 @@ async function runSchedule(env) {
       const send = async msg => {
         const res = await sendPush(sub, msg, env);
         if (res.status === 404 || res.status === 410) {
-          updates.push(env.DB.prepare("DELETE FROM subs WHERE id = ?").bind(row.id));   // 訂閱失效
+          // 訂閱失效：只停推播，資料留著（重新加入主畫面後可以用「還原舊資料」拿回來）
+          updates.push(env.DB.prepare(`UPDATE subs SET sub = '{"dead":true}' WHERE id = ?`).bind(row.id));
         } else if (!res.ok) {
           console.log("push failed", row.id, res.status, await res.text());
         }
@@ -646,7 +649,7 @@ async function familyApi(action, b, env, h) {
       const lastPoke = l.a === me ? l.poke_a : l.poke_b;
       return {
         link: l.id, role, nick: myNickFor(l, me), name: (fam.users[other] && fam.users[other].name) || "家人",
-        push: !!row,
+        push: !!row && !String(row.sub).includes('"dead"'),
         plant: manage ? plantOf(row) : null,
         water: manage ? waterOf(row, waterBy[other]) : null,
         today: row ? localNow(row.tz).day : null,
@@ -949,8 +952,22 @@ async function handle(req, env) {
   }
 
   if (path === "/unsubscribe") {
-    await env.DB.prepare("DELETE FROM subs WHERE id = ?").bind(b.id).run();
+    // 關掉推播只停止推送，資料留著
+    await env.DB.prepare(`UPDATE subs SET sub = '{"dead":true}' WHERE id = ?`).bind(b.id).run();
     return json({ ok: true }, 200, h);
+  }
+
+  // 還原舊資料：iPhone 刪掉主畫面 App 再加回來會換成新的裝置 ID，用舊 ID 把設定、紀錄拿回來
+  // 舊 ID 是一長串亂碼，只有本人能從 Cloudflare 查到，所以拿 ID 本身當鑰匙
+  if (path === "/restore") {
+    const old = String(b.old || "").trim();
+    if (!/^[0-9a-z-]{16,64}$/i.test(old)) return json({ error: "還原碼格式不對" }, 400, h);
+    const row = await env.DB.prepare("SELECT settings, state FROM subs WHERE id = ?").bind(old).first();
+    const fu = await env.DB.prepare("SELECT name FROM fam_users WHERE id = ?").bind(old).first();
+    if (!row && !fu) return json({ error: "找不到這個還原碼的資料" }, 404, h);
+    let settings = null, state = null;
+    try { if (row) { settings = JSON.parse(row.settings); state = JSON.parse(row.state); } } catch (e) {}
+    return json({ ok: true, settings, state, name: fu ? fu.name : "" }, 200, h);
   }
 
   if (path === "/test") {
