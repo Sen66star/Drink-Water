@@ -1580,6 +1580,7 @@ const SPECIES = {
   succulent: { name:"多肉團子", rare:"普通" },
   hydrangea: { name:"繡球球",   rare:"普通" },
   narcissus: { name:"氣泡水仙", rare:"普通" },
+  mint:      { name:"薄荷涼",   rare:"普通" },
   boba:      { name:"珍奶草",   rare:"稀有" },
   moon:      { name:"月下桂",   rare:"稀有" },
   orchid:    { name:"蝶蘭仙",   rare:"傳說" },
@@ -1587,7 +1588,7 @@ const SPECIES = {
   firework:  { name:"煙花草",   rare:"跨年限定",   fest:"newyear", icon:"seedicon_firework", from:"2026-12-29" },
   nian:      { name:"年炮炮",   rare:"春節限定",   fest:"cny",     icon:"seedicon_nian",     from:"2027-02-03" }
 };
-const COMMON = ["tea","succulent","hydrangea","narcissus"];
+const COMMON = ["tea","succulent","hydrangea","narcissus","mint"];
 // 節日精靈在節日前兩天才登場（from），之後就一直留在圖鑑；已經拿到的（測試工具送的也算）一律顯示
 function spShown(sp){
   const info = SPECIES[sp], g = data.garden;
