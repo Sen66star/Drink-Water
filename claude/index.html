@@ -92,9 +92,8 @@ body{transition:background .8s}
 .stage-area{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding-top:10px}
 .bubble{position:relative;width:min(100%,420px);background:var(--card);border-radius:18px;padding:9px 16px 10px;font-size:14px;line-height:1.45;
   box-shadow:0 6px 18px #2f6e9a1f;text-align:center;font-weight:600;min-height:40px;text-wrap:balance}
-/* 往下挪，避開左上角的太陽／月亮 */
-.bubble{margin-top:72px;flex-shrink:0}
-@media (max-height:700px){ .bubble{margin-top:26px} }
+.bubble{flex-shrink:0}   /* 位置由 fitStage() 算：避開太陽／月亮 */
+.stage-area{padding-bottom:10px}
 .bubble::after{content:"";position:absolute;z-index:-1;left:50%;bottom:-8px;width:16px;height:16px;background:var(--card);transform:translateX(-50%) rotate(45deg);border-radius:3px}
 .bubble.pop{animation:pop .35s ease}
 @keyframes pop{0%{transform:scale(.85);opacity:.4}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
@@ -1507,6 +1506,7 @@ function applyTheme(){
   const root = document.documentElement;
   root.dataset.time = t.time; root.dataset.fest = t.fest || "";
   $("#sky").innerHTML = skySVG(t);
+  requestAnimationFrame(() => { fitStage(); try{ petMeasure(); PETS.forEach(petDraw); }catch(e){} });
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = getComputedStyle(root).getPropertyValue("--sky1").trim() || "#eaf7ff";
   lastPlantKey = "";   // 裝扮可能變了，重畫植物
@@ -1968,6 +1968,25 @@ function say(text){
   const b = $("#bubble");
   b.textContent = fill(text);
   b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+  fitStage();
+}
+// 對話框放在太陽／月亮下面（不碰到光暈）；空間不夠就把盆栽小雞區縮小，讓下方卡片不被「我喝了」蓋住
+function fitStage(){
+  const b = $("#bubble"), area = $(".stage-area"), yard = $("#yard");
+  if (!b || !area) return;
+  b.style.marginTop = "0px"; yard.style.zoom = "";
+  let low = 0;
+  document.querySelectorAll("#sky svg circle").forEach(c => {
+    if (Number(c.getAttribute("r")) < 25) return;   // 只看太陽、月亮和它們的光暈
+    const r = c.getBoundingClientRect(); if (r.width) low = Math.max(low, r.bottom);
+  });
+  const top = b.getBoundingClientRect().top;
+  if (low > top - 10) b.style.marginTop = Math.ceil(low + 10 - top) + "px";
+  const over = area.scrollHeight - area.clientHeight;
+  if (over > 0){
+    const h = yard.getBoundingClientRect().height;
+    if (h) yard.style.zoom = Math.max(.6, (h - over - 4) / h).toFixed(3);
+  }
 }
 function moodLine(){
   const m = mood();
@@ -2968,7 +2987,7 @@ function initPets(){
     });
     setTimeout(() => petAct(p), 1500 + i * 1700);
   });
-  addEventListener("resize", () => { petMeasure(); PETS.forEach(petDraw); });
+  addEventListener("resize", () => { fitStage(); petMeasure(); PETS.forEach(petDraw); });
 }
 
 /* ================== 綁定事件 ================== */
