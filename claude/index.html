@@ -201,7 +201,7 @@ body{transition:background .8s}
 .ncard h2{font-size:22px;line-height:1.4;margin:10px 0 6px}
 .nmeta{font-size:12.5px;color:var(--n-sub);line-height:1.55}
 .npoint{margin:14px 0;padding:12px 14px;border-left:4px solid var(--n-accent);background:#f3f8f5;border-radius:0 12px 12px 0;font-weight:700;line-height:1.65}
-.nbody p{font-size:16.5px;line-height:1.85;margin:0 0 12px}
+.nbody p{font-size:16.5px;line-height:1.85;margin:0 0 12px;text-indent:2em}
 .nkeys{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .nkeys div{font-size:14.5px;line-height:1.6}.nkeys b{color:var(--n-accent)}
 .nsrc{display:block;margin-top:14px;font-size:13px;color:var(--n-accent);word-break:break-all}
@@ -853,6 +853,15 @@ input[type=text]{width:140px;text-align:right}
       <p class="note" id="rotNote"></p>
     </div>
 
+    <div class="sec-title">文字</div>
+    <div class="card">
+      <div class="seg" id="zhSeg">
+        <button data-zh="hant">繁體中文</button>
+        <button data-zh="hans">简体中文</button>
+      </div>
+      <p class="note">選簡體後，整個 App（包含每日新知、植物說的話和通知）都會改用簡體字。只影響這支手機，家人可以各自選。</p>
+    </div>
+
     <div class="sec-title">讓 iPhone 準時叫你</div>
     <div class="card">
       <div class="row">
@@ -1054,7 +1063,8 @@ const DEFAULTS = {
   plantName:"小芽",
   sitOn:false, sitMode:"interval", sitInterval:60, sitStart:"09:00", sitEnd:"18:00",
   sitTimes:["10:00","11:30","14:00","15:30","17:00"], sitDays:[0,1,2,3,4,5,6],
-  habits:[]   // { id, name, emoji, on, days:[0-6], times:["21:00"], lines:{remind,overdue,done}, linesAt }
+  habits:[],  // { id, name, emoji, on, days:[0-6], times:["21:00"], lines:{remind,overdue,done}, linesAt }
+  zh:"hant"   // 文字：hant 繁體、hans 簡體（只存在這支手機）
 };
 const MAX_HABITS = 4;
 const EMOJIS = ["🩹","💊","📖","📝","🧘","🏃","🦷","🌙","🧴","💪","🎹","🧹"];
@@ -2148,7 +2158,7 @@ function showReminder(main, tail, tag){
   setTimeout(() => $("#banner").classList.remove("show"), 6000);
   // 開了推播的話，伺服器會送通知，這裡就不重複跳
   if (!pushOn() && "Notification" in window && Notification.permission === "granted" && swReg){
-    swReg.showNotification(main, { body:tail, icon:"icon-180.png", tag, renotify:true }).catch(()=>{});
+    swReg.showNotification(zhS(main), { body:zhS(tail), icon:"icon-180.png", tag, renotify:true }).catch(()=>{});
   }
 }
 
@@ -2159,6 +2169,7 @@ function closeSettings(){ $("#settings").classList.remove("open"); lastPlantKey 
 function fillSettings(){
   const s = data.settings;
   document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("on", b.dataset.mode === s.mode));
+  document.querySelectorAll("#zhSeg button").forEach(b => b.classList.toggle("on", b.dataset.zh === (s.zh || "hant")));
   $("#intervalBox").style.display = s.mode === "interval" ? "" : "none";
   $("#customBox").style.display = s.mode === "custom" ? "" : "none";
   $("#interval").value = String(s.interval);
@@ -2976,6 +2987,7 @@ $("#banner").addEventListener("click", () => $("#banner").classList.remove("show
 $("#openSettings").addEventListener("click", openSettings);
 $("#closeSettings").addEventListener("click", closeSettings);
 document.querySelectorAll("#modeSeg button").forEach(b => b.addEventListener("click", () => set("mode", b.dataset.mode)));
+document.querySelectorAll("#zhSeg button").forEach(b => b.addEventListener("click", () => { set("zh", b.dataset.zh); zhApply(); }));
 $("#interval").addEventListener("change", e => set("interval", Number(e.target.value)));
 // 時間選擇器：iPhone 每轉一格都會觸發 change，所以改成按「完成」關掉選擇器（blur）才存
 function bindTime(el, commit){
@@ -3038,6 +3050,103 @@ document.addEventListener("visibilitychange", () => {
   else if (syncTimer) syncNow(true);                 // 離開 App 前把還沒送的設定送出去
 });
 
+/* ================== 繁簡切換：選簡體時，整個畫面即時轉成簡體字 ==================
+   用 OpenCC（台灣正體 → 大陸簡體，含詞彙，例如「軟體」→「软件」），轉換檔 opencc-t2cn.js 只在選簡體時才載入。
+   畫面上任何文字變動（重新繪製、植物說話、提示）都會被 MutationObserver 接住再轉一次；切回繁體時把原文還原。
+   使用者自己輸入框裡的字不轉。通知由 sw.js 依同一個設定轉換。 */
+const ZH_SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "INPUT"]);
+const ZH_ATTRS = ["placeholder", "aria-label", "title", "alt"];
+const ZH_TITLE = document.title;
+const zhTextOrig = new WeakMap(), zhAttrOrig = new WeakMap();   // 節點 → { o:原文, c:轉換後 }
+let zhConv = null, zhLoading = null, zhObs = null;
+const zhIsHans = () => data.settings.zh === "hans";
+const zhS = s => (zhConv && zhIsHans() && typeof s === "string") ? zhConv(s) : s;
+function zhLoad(){
+  if (zhConv) return Promise.resolve(zhConv);
+  return zhLoading || (zhLoading = new Promise((ok, no) => {
+    const sc = document.createElement("script");
+    sc.src = "opencc-t2cn.js";
+    sc.onload = () => { try{ zhConv = OpenCC.Converter({ from:"tw", to:"cn" }); ok(zhConv); }catch(e){ zhLoading = null; no(e); } };
+    sc.onerror = () => { zhLoading = null; sc.remove(); no(new Error("load failed")); };
+    document.head.appendChild(sc);
+  }));
+}
+function zhSkipped(el){
+  for (; el && el.nodeType === 1; el = el.parentNode) if (ZH_SKIP.has(el.nodeName) || el.isContentEditable) return true;
+  return false;
+}
+function zhText(n){
+  const v = n.nodeValue;
+  if (!v || !/[㐀-鿿]/.test(v)) return;
+  const c = zhConv(v);
+  if (c === v) return;
+  zhTextOrig.set(n, { o:v, c });
+  n.nodeValue = c;
+}
+function zhAttrs(el){
+  for (const a of ZH_ATTRS){
+    const v = el.getAttribute(a);
+    if (!v || !/[㐀-鿿]/.test(v)) continue;
+    const c = zhConv(v);
+    if (c === v) continue;
+    let m = zhAttrOrig.get(el); if (!m) zhAttrOrig.set(el, m = {});
+    m[a] = { o:v, c };
+    el.setAttribute(a, c);
+  }
+}
+function zhWalk(root){
+  if (root.nodeType === 3){ if (!zhSkipped(root.parentNode)) zhText(root); return; }
+  if (root.nodeType !== 1 || zhSkipped(root)){ if (root.nodeType === 1 && (root.nodeName === "INPUT" || root.nodeName === "TEXTAREA")) zhAttrs(root); return; }
+  zhAttrs(root);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: n => {
+    if (n.nodeType === 1 && (ZH_SKIP.has(n.nodeName) || n.isContentEditable)){
+      if (n.nodeName === "INPUT" || n.nodeName === "TEXTAREA") zhAttrs(n);   // 輸入框只轉提示字，不轉使用者打的字
+      return NodeFilter.FILTER_REJECT;
+    }
+    return NodeFilter.FILTER_ACCEPT;
+  }});
+  for (let n = w.nextNode(); n; n = w.nextNode()) n.nodeType === 3 ? zhText(n) : zhAttrs(n);
+}
+function zhRestore(){
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()){
+    if (n.nodeType === 3){ const r = zhTextOrig.get(n); if (r && n.nodeValue === r.c) n.nodeValue = r.o; }
+    else { const m = zhAttrOrig.get(n); if (m) for (const a in m) if (n.getAttribute(a) === m[a].c) n.setAttribute(a, m[a].o); }
+  }
+  document.title = ZH_TITLE;
+}
+function zhObserve(){
+  if (zhObs) return;
+  zhObs = new MutationObserver(ms => {
+    if (!zhConv || !zhIsHans()) return;
+    for (const m of ms){
+      if (m.type === "childList") m.addedNodes.forEach(zhWalk);
+      else if (m.type === "characterData"){ if (!zhSkipped(m.target.parentNode)) zhText(m.target); }
+      else if (m.target.nodeType === 1) zhAttrs(m.target);
+    }
+  });
+  zhObs.observe(document.body, { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:ZH_ATTRS });
+}
+function zhPrefToSW(){   // 讓 sw.js 收到推播時知道要不要轉簡體
+  try{ caches.open("hoshuila-pref").then(c => c.put("./__zh", new Response(zhIsHans() ? "hans" : "hant"))).catch(()=>{}); }catch(e){}
+}
+async function zhApply(){
+  document.documentElement.lang = zhIsHans() ? "zh-Hans" : "zh-Hant";
+  zhPrefToSW();
+  if (!zhIsHans()){ if (zhConv) zhRestore(); return; }
+  try{ await zhLoad(); }
+  catch(e){ alert("簡體字轉換檔載入失敗，請連上網路後再切換一次。"); return; }
+  if (!zhIsHans()) return;
+  zhObserve();
+  zhWalk(document.body);
+  document.title = zhConv(ZH_TITLE);
+}
+// 跳出來的確認框、提示框也一起轉
+for (const k of ["alert", "confirm", "prompt"]){
+  const f = window[k].bind(window);
+  window[k] = (msg, ...rest) => f(zhS(msg), ...rest);
+}
+
 /* ================== 啟動 ================== */
 if (!PREVIEW && "serviceWorker" in navigator && location.protocol.startsWith("http")){
   navigator.serviceWorker.register("sw.js").then(r => { swReg = r; r.update().catch(()=>{}); }).catch(()=>{});
@@ -3058,6 +3167,7 @@ rollover();
 festGift();
 data.state.lastFired = Math.max(data.state.lastFired, -1);
 render();
+zhApply();
 showWake();
 if (PREVIEW) devBar();
 say(data.state.count === 0 && nowMin() < 11*60 && !isQuiet(nowMin()) ? pick(LINES.morning) : moodLine());

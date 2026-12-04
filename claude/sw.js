@@ -1,6 +1,7 @@
 // 喝水啦 service worker：離線快取 + 伺服器推播 + 圖示紅點
-const CACHE = "hoshuila-v40";
-const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-512.png", "./lines.json", "./pets/chick-yellow.webp", "./pets/chick-white.webp", "./pets/chick-white-sleep.webp",
+const CACHE = "hoshuila-v41";
+try { importScripts("./opencc-t2cn.js"); } catch (err) {}   // 繁轉簡（只有使用者選簡體時才會用到）
+const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./opencc-t2cn.js", "./icon-180.png", "./icon-512.png", "./lines.json", "./pets/chick-yellow.webp", "./pets/chick-white.webp", "./pets/chick-white-sleep.webp",
   ...Array.from({ length: 33 }, (_, i) => `./stickers/s${String(i + 1).padStart(2, "0")}.webp`), "./stickers/c01.webp", "./stickers/c02.webp", "./stickers/c03.webp", "./stickers/c04.webp"];
 
 self.addEventListener("install", e => {
@@ -15,7 +16,7 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== "hoshuila-pref").map(k => caches.delete(k))))   // 設定快取不能刪
       .then(() => self.clients.claim())
   );
 });
@@ -56,6 +57,21 @@ self.addEventListener("message", e => {
 self.addEventListener("push", e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data && e.data.text() }; }
+  e.waitUntil(zhFix(d).then(showPush));
+});
+
+// 使用者在設定選了「简体中文」：通知標題和內容轉成簡體字（設定存在 hoshuila-pref 快取裡，由網頁寫入）
+let zhConv = null;
+async function zhFix(d) {
+  try {
+    const r = await caches.open("hoshuila-pref").then(c => c.match("./__zh"));
+    if (!r || (await r.text()) !== "hans" || !self.OpenCC) return d;
+    zhConv = zhConv || self.OpenCC.Converter({ from: "tw", to: "cn" });
+    return { ...d, title: d.title && zhConv(d.title), body: d.body && zhConv(d.body) };
+  } catch (err) { return d; }
+}
+
+function showPush(d) {
   const jobs = [
     self.registration.showNotification(d.title || "喝水啦 💧", {
       body: d.body || "",
@@ -73,8 +89,8 @@ self.addEventListener("push", e => {
   // App 剛好開著的話，讓畫面上的植物也一起叫
   const text = [d.title, d.body].filter(Boolean).join("\n");
   jobs.push(self.clients.matchAll({ type: "window" }).then(list => list.forEach(c => c.postMessage({ type: "push", body: text }))));
-  e.waitUntil(Promise.all(jobs));
-});
+  return Promise.all(jobs);
+}
 
 // 點通知 → 回到 App
 self.addEventListener("notificationclick", e => {
