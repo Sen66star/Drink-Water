@@ -3054,11 +3054,11 @@ $("#bannerHelpBtn").addEventListener("click", () => {
 });
 $("#pushOffBtn").addEventListener("click", disablePush);
 $("#testBtn").addEventListener("click", testPush);
-// 備份手機裡才有的資料（圖鑑、種子袋、盆栽進度、新知測驗）到伺服器，刪掉主畫面 App 後可以用還原碼拿回來
+// 備份手機裡才有的資料（圖鑑、種子袋、盆栽進度、開花次數、首頁夥伴）到伺服器，刪掉主畫面 App 後可以用還原碼拿回來
 let lastBackup = "";
 function backupNow(keepalive){
   if (PREVIEW) return;
-  const d = JSON.stringify({ v:1, garden:data.garden || null, news:data.news || {} });
+  const d = JSON.stringify({ v:1, garden:data.garden || null });
   if (d === lastBackup || d.length > 150000) return;
   api("/backup", { id: deviceId(), data: d }, keepalive).then(() => { lastBackup = d; }).catch(() => {});
 }
@@ -3101,7 +3101,6 @@ $("#restoreBtn").addEventListener("click", async () => {
       if (!g.buddy && o.buddy) g.buddy = o.buddy;
     }
   }
-  if (bk && bk.news) data.news = { ...bk.news, ...(data.news || {}) };
   save(); fillSettings(); render();
   lastBackup = ""; backupNow();
   if (pushOn()) syncNow();

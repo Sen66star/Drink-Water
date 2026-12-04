@@ -259,7 +259,7 @@ async function ensureTable(env) {
   // 數據概覽：指派任務實際完成的時間、每天喝水次數和時間
   try { await env.DB.prepare("ALTER TABLE donelog ADD COLUMN at TEXT NOT NULL DEFAULT '{}'").run(); } catch (e) {}
   try { await env.DB.prepare("ALTER TABLE stickers ADD COLUMN text TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}   // 舉牌子貼圖的字
-  // 手機裡才有的資料（圖鑑、種子袋、盆栽進度、新知測驗）的備份，用還原碼可以拿回來
+  // 手機裡才有的資料（圖鑑、種子袋、盆栽進度、開花次數、首頁夥伴）的備份，用還原碼可以拿回來
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS backup (id TEXT PRIMARY KEY, data TEXT NOT NULL, updated INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS daylog (uid TEXT NOT NULL, day TEXT NOT NULL, water INTEGER NOT NULL, goal INTEGER NOT NULL, times TEXT NOT NULL, PRIMARY KEY (uid, day))").run();
   tableReady = true;
