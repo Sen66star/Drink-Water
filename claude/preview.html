@@ -1999,6 +1999,15 @@ function fitStage(){
   const btn = $("#drinkBtn").getBoundingClientRect(), meta = $(".plant-meta").getBoundingClientRect();
   window.__fit = `光${Math.round(low)} 框${Math.round(top)}+${b.style.marginTop} 區${area.scrollHeight}/${area.clientHeight} 縮${yard.style.zoom || 1} 卡${Math.round(meta.bottom)} 鈕${Math.round(btn.top)} 高${innerHeight}`;
 }
+// 植物圖片載入、長大、卡片文字變多時版面會變：一有變化就再檢查一次（只在真的擠到時才重算，不會一直跳）
+if (window.ResizeObserver){
+  const ro = new ResizeObserver(() => requestAnimationFrame(() => {
+    const area = $(".stage-area"); if (!area) return;
+    const btn = $("#drinkBtn").getBoundingClientRect(), meta = $(".plant-meta").getBoundingClientRect();
+    if (area.scrollHeight > area.clientHeight + 1 || meta.bottom > btn.top - 8) fitStage();
+  }));
+  ["#plant", ".plant-meta", "#habitChips", "#bubble"].forEach(sel => { const el = document.querySelector(sel); if (el) ro.observe(el); });
+}
 function moodLine(){
   const m = mood();
   if (m === "sleepy") return pick(LINES.quiet);
