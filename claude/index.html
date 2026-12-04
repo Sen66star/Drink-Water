@@ -882,6 +882,7 @@ input[type=text]{width:140px;text-align:right}
       <button class="btn soft" id="resetToday">今天的次數歸零</button>
       <button class="btn danger" id="resetAll">全部重來（植物也會變回種子）</button>
     </div>
+    <p class="note" id="appVer" style="text-align:center;margin:14px 0 0;font-size:12px"></p>
   </div>
 </section>
 
@@ -2185,7 +2186,14 @@ function showReminder(main, tail, tag){
 }
 
 /* ================== 設定頁 ================== */
-function openSettings(){ fillSettings(); $("#settings").classList.add("open"); }
+function openSettings(){ fillSettings(); $("#settings").classList.add("open"); showVer(); }
+// 設定最下面顯示目前用的是哪一版（排查「改了卻沒更新」用）
+function showVer(){
+  const sw = navigator.serviceWorker, el = $("#appVer");
+  if (!sw || !sw.controller){ el.textContent = "版本：網頁版"; return; }
+  const h = e => { if (e.data && e.data.type === "ver"){ sw.removeEventListener("message", h); el.textContent = "版本：" + e.data.v.replace("hoshuila-", ""); } };
+  sw.addEventListener("message", h); sw.controller.postMessage("ver");
+}
 function closeSettings(){ $("#settings").classList.remove("open"); lastPlantKey = ""; render(); }
 
 function fillSettings(){

@@ -1,5 +1,5 @@
 // 喝水啦 service worker：離線快取 + 伺服器推播 + 圖示紅點
-const CACHE = "hoshuila-v44";
+const CACHE = "hoshuila-v45";
 try { importScripts("./opencc-t2cn.js"); } catch (err) {}   // 繁轉簡（只有使用者選簡體時才會用到）
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./opencc-t2cn.js", "./icon-180.png", "./icon-512.png", "./lines.json", "./pets/chick-yellow.webp", "./pets/chick-white.webp", "./pets/chick-white-sleep.webp",
   ...Array.from({ length: 33 }, (_, i) => `./stickers/s${String(i + 1).padStart(2, "0")}.webp`), "./stickers/c01.webp", "./stickers/c02.webp", "./stickers/c03.webp", "./stickers/c04.webp"];
@@ -7,7 +7,8 @@ const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./opencc-t2cn.j
 self.addEventListener("install", e => {
   // 一個一個存，某個檔案抓不到也不影響新版上線
   e.waitUntil(Promise.race([
-    caches.open(CACHE).then(c => Promise.all(ASSETS.map(u => c.add(u).catch(() => {})))),
+    // cache:"reload"：不要拿到瀏覽器暫存的舊檔（GitHub 會叫瀏覽器暫存 10 分鐘）
+    caches.open(CACHE).then(c => Promise.all(ASSETS.map(u => c.add(new Request(u, { cache: "reload" })).catch(() => {})))),
     new Promise(r => setTimeout(r, 10000))   // 最多等 10 秒，網路慢也不要卡住新版
   ]));
   self.skipWaiting();
@@ -23,7 +24,7 @@ self.addEventListener("activate", e => {
 
 // 只處理自己網站的檔案（推播伺服器的請求不要快取）
 // 圖片：快取優先（貼圖、植物圖不會變，iPhone 一次抓幾十張會卡住）
-// 其他（網頁、台詞）：網路優先，4 秒沒回應或離線就用快取
+// 其他（網頁、台詞）：網路優先，8 秒沒回應或離線就先用快取
 const timeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
@@ -38,13 +39,15 @@ self.addEventListener("fetch", e => {
     );
     return;
   }
+  // 網路抓到的新版一定存起來（就算超過時間先用了舊的，下次打開也會是新的）
+  const net = fetch(e.request, { cache: "no-cache" }).then(res => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+    return res;
+  });
+  e.waitUntil(net.catch(() => {}));
   e.respondWith(
-    timeout(fetch(e.request, { cache: "no-cache" }), 4000)
-      .then(res => {
-        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
-        return res;
-      })
-      .catch(() => caches.match(e.request).then(r => r || caches.match("./index.html")))
+    timeout(net, 8000)
+      .catch(() => caches.match(e.request).then(r => r || net).catch(() => caches.match("./index.html")))
   );
 });
 
