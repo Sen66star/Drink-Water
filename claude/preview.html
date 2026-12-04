@@ -1988,6 +1988,8 @@ function fitStage(){
     const h = yard.getBoundingClientRect().height;
     if (h) yard.style.zoom = Math.max(.6, (h - over - 4) / h).toFixed(3);
   }
+  const btn = $("#drinkBtn").getBoundingClientRect(), meta = $(".plant-meta").getBoundingClientRect();
+  window.__fit = `光${Math.round(low)} 框${Math.round(top)}+${b.style.marginTop} 區${area.scrollHeight}/${area.clientHeight} 縮${yard.style.zoom || 1} 卡${Math.round(meta.bottom)} 鈕${Math.round(btn.top)} 高${innerHeight}`;
 }
 function moodLine(){
   const m = mood();
@@ -2191,7 +2193,7 @@ function openSettings(){ fillSettings(); $("#settings").classList.add("open"); s
 function showVer(){
   const sw = navigator.serviceWorker, el = $("#appVer");
   if (!sw || !sw.controller){ el.textContent = "版本：網頁版"; return; }
-  const h = e => { if (e.data && e.data.type === "ver"){ sw.removeEventListener("message", h); el.textContent = "版本：" + e.data.v.replace("hoshuila-", ""); } };
+  const h = e => { if (e.data && e.data.type === "ver"){ sw.removeEventListener("message", h); el.textContent = "版本：" + e.data.v.replace("hoshuila-", "") + "｜" + (window.__fit || "未量"); } };
   sw.addEventListener("message", h); sw.controller.postMessage("ver");
 }
 function closeSettings(){ $("#settings").classList.remove("open"); lastPlantKey = ""; render(); }
