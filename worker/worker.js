@@ -497,7 +497,7 @@ function cleanHabit(h) {
     name: String(h.name || "").trim().slice(0, 10),
     emoji: String(h.emoji || "").slice(0, 4),
     days: (Array.isArray(h.days) ? h.days : []).map(Number).filter(d => d >= 0 && d <= 6),
-    times: (Array.isArray(h.times) ? h.times : []).map(t).filter(Boolean).slice(0, 6),
+    times: [...new Set((Array.isArray(h.times) ? h.times : []).map(t).filter(Boolean))].sort().slice(0, 96)   /* 設幾個就留幾個（只去掉重複；96 個＝每 15 分鐘一次，防灌爆） */,
     lines: Object.fromEntries(["remind", "overdue", "done"].map(c => [c, (h.lines && Array.isArray(h.lines[c]) ? h.lines[c] : []).map(x => String(x).slice(0, 60)).slice(0, 20)]))
   };
 }
@@ -870,7 +870,7 @@ function cleanSettings(s = {}) {
       emoji: String(h.emoji || "📌").slice(0, 4),
       on: h.on !== false,
       days: (Array.isArray(h.days) ? h.days : []).map(Number).filter(d => d >= 0 && d <= 6),
-      times: (Array.isArray(h.times) ? h.times : []).map(t).filter(Boolean).slice(0, 6),
+      times: [...new Set((Array.isArray(h.times) ? h.times : []).map(t).filter(Boolean))].sort().slice(0, 96)   /* 設幾個就留幾個（只去掉重複；96 個＝每 15 分鐘一次，防灌爆） */,
       lines: Object.fromEntries(["remind", "overdue"].map(c => [c, (h.lines && Array.isArray(h.lines[c]) ? h.lines[c] : []).map(x => String(x).slice(0, 60)).slice(0, 20)]))
     })).filter(h => h.id && h.name)
   };
