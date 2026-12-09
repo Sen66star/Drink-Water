@@ -327,6 +327,7 @@ body.haschips .hchip{flex:none;padding:7px 12px}
 .dots i{width:14px;height:14px;border-radius:50%;background:#efe4d6;display:block}
 .dots i.ok{background:#4cb963}.dots i.part{background:#f2b84b}.dots i.miss{background:#e8a59c}.dots i.none{background:transparent;border:2px dashed #e6d6c2;width:10px;height:10px}.dots i.todo{background:#fff;border:2px solid #e6c9a5;width:10px;height:10px}
 .xbtn{color:#c0392b;font-size:13px;font-weight:700;padding:4px 6px}
+.xbtn.ebtn{color:#c86a2a;margin-left:auto}
 .fbtns{display:flex;gap:8px;margin:12px 0 4px}
 .fbtns .btn{flex:1;margin:0}
 .linkbtn{display:block;margin:14px auto 4px;color:#c0392b;font-size:14px;font-weight:700}
@@ -2932,14 +2933,15 @@ function famRender(){
           if (a.paused && d.label === "今") c = "none";
           return `<span class="d"><i class="${c}"></i>${d.label}</span>`;
         }).join("");
-        html += `<div class="frow"><div class="top"><span class="n">${a.emoji ? a.emoji + " " : ""}${esc(a.name)}</span><span class="state ${t.cls}">${t.text}</span><button class="xbtn" data-del="${a.id}" aria-label="刪除提醒">刪除</button></div>
+        html += `<div class="frow"><div class="top"><span class="n">${a.emoji ? a.emoji + " " : ""}${esc(a.name)}</span><span class="state ${t.cls}">${t.text}</span><button class="xbtn ebtn" data-edit="${a.id}" aria-label="編輯提醒">編輯</button><button class="xbtn" data-del="${a.id}" aria-label="刪除提醒">刪除</button></div>
           <div class="sub">${a.days.length === 7 ? "每天" : "每週" + [1,2,3,4,5,6,0].filter(d => a.days.includes(d)).map(d => "日一二三四五六"[d]).join("、")} ${a.times.join("、")}</div>
           <div class="dots">${dots}</div></div>`;
+        if (famForm && famForm.id === a.id) html += famFormHTML();   // 編輯表單直接出現在這個任務下面
       });
       const wait = f.pokeWait > 0 ? Math.ceil(f.pokeWait / 60) : 0;
       html += `<div class="fbtns"><button class="btn soft" id="famPoke" ${wait || !f.push ? "disabled style=\"opacity:.5\"" : ""}>👉 ${wait ? `${wait} 分鐘後可再戳` : "戳一下"}</button><button class="btn primary" id="famAdd">＋ 幫他設提醒</button></div>`;
       if (!f.push) html += `<p class="note" style="margin:4px 0 0">${esc(f.nick || f.name)}還沒開推播，提醒和戳一下都送不到，請他到設定開啟。</p>`;
-      if (famForm) html += famFormHTML();
+      if (famForm && !famForm.id) html += famFormHTML();
     }
     // 貼圖：只要是家人都能互傳
     const chat = (fam.stickers || []).filter(x => x.link === f.link).slice(0, 40).reverse();
@@ -3005,8 +3007,8 @@ function famFormHTML(){
     <div class="emojis">${EMOJIS.map(e => `<button type="button" data-e="${e}" class="${h.emoji === e ? "on" : ""}">${e}</button>`).join("")}</div>
     <label>哪幾天</label><div class="days" id="ffDays">${[1,2,3,4,5,6,0].map(d => `<button type="button" data-d="${d}" class="${h.days.includes(d) ? "on" : ""}">${"日一二三四五六"[d]}</button>`).join("")}</div>
     <div class="times" id="ffTimes" style="margin-top:10px"></div>
-    <p class="note" id="ffMsg">儲存時會請 AI 依名稱寫專屬台詞，大約 10 秒。</p>
-    <div class="fbtns"><button class="btn soft" id="ffCancel">取消</button><button class="btn primary" id="ffSave">儲存並送出</button></div></div>`;
+    <p class="note" id="ffMsg">${h.id ? "改了名稱才會請 AI 重寫台詞；只改時間、天數會馬上更新。" : "儲存時會請 AI 依名稱寫專屬台詞，大約 10 秒。"}</p>
+    <div class="fbtns"><button class="btn soft" id="ffCancel">取消</button><button class="btn primary" id="ffSave">${h.id ? "儲存修改" : "儲存並送出"}</button></div></div>`;
 }
 const inviteURL = code => location.origin + location.pathname.replace(/index\.html$/, "") + "?invite=" + code;
 function famBind(f){
@@ -3058,6 +3060,12 @@ function famBind(f){
     document.querySelectorAll(".signs .sign").forEach(x => { x.innerHTML = signSVG(famSignText || "打字"); });
   };
   B("#famPoke", async () => { if (await famCall("poke", { link:f.link }, "戳到了！他的植物去催他了 👉")) famLoad(); });
+  document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => {
+    const a = f.assigned.find(x => x.id === b.dataset.edit); if (!a) return;
+    if (famForm && famForm.id === a.id){ famForm = null; famRender(); return; }   // 再按一次就收起來
+    famForm = { id:a.id, name:a.name || "", emoji:a.emoji || "", days:[...(a.days || [])], times:[...(a.times || [])], lines:a.lines, origName:a.name || "" };
+    famRender(); $(".fform").scrollIntoView({ block:"center", behavior:"smooth" });
+  });
   B("#famAdd", () => { famForm = { name:"", emoji:"", days:[0,1,2,3,4,5,6], times:["21:00"] }; famRender(); $(".fform").scrollIntoView({ block:"center", behavior:"smooth" }); });
   B("#famNick", async e => { const v = e.target.value.trim(); if (v !== (f.nick || "") && await famCall("nick", { link:f.link, nick:v }, "已更新暱稱")) famLoad(); }, "change");
   B("#famUnlink", async () => {
@@ -3076,13 +3084,17 @@ function famBind(f){
     B("#ffSave", async () => {
       if (!h.name) return alert("先填提醒名稱");
       if (!h.days.length || !h.times.length) return alert("要選哪幾天和時間");
-      const btn = $("#ffSave"); btn.disabled = true; btn.textContent = "AI 寫台詞中…";
-      let lines = { remind:[], overdue:[], done:[] };
-      try{ const r = await api("/lines", { id: deviceId(), name:h.name, plant:"小芽" }); lines = { remind:r.remind || [], overdue:r.overdue || [], done:r.done || [] }; }
-      catch(e){ $("#ffMsg").textContent = "AI 這次沒寫出來，先用通用台詞。"; }
+      const btn = $("#ffSave"), label = btn.textContent; btn.disabled = true;
+      let lines = h.lines || { remind:[], overdue:[], done:[] };
+      if (!h.id || h.name !== h.origName){   // 新提醒，或改了名稱：請 AI 重寫台詞
+        btn.textContent = "AI 寫台詞中…";
+        try{ const r = await api("/lines", { id: deviceId(), name:h.name, plant:"小芽" }); lines = { remind:r.remind || [], overdue:r.overdue || [], done:r.done || [] }; }
+        catch(e){ $("#ffMsg").textContent = "AI 這次沒寫出來，先用通用台詞。"; lines = { remind:[], overdue:[], done:[] }; }
+      }
       btn.textContent = "送出中…";
-      const ok = await famCall("assign", { link:f.link, habit:{ ...h, lines } }, `已幫${f.nick || f.name}設好提醒`);
-      if (ok){ famForm = null; famLoad(); } else { btn.disabled = false; btn.textContent = "儲存並送出"; }
+      const { id, origName, ...habit } = h;
+      const ok = await famCall("assign", { link:f.link, habitId:id || undefined, habit:{ ...habit, lines } }, id ? `已更新${f.nick || f.name}的「${h.name}」` : `已幫${f.nick || f.name}設好提醒`);
+      if (ok){ famForm = null; famLoad(); } else { btn.disabled = false; btn.textContent = label; }
     });
   }
   // 邀請

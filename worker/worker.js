@@ -729,6 +729,19 @@ async function familyApi(action, b, env, h) {
     const to = otherOf(l, me);
     const habit = cleanHabit(b.habit || {});
     if (!habit.name || !habit.days.length || !habit.times.length) return json({ error: "名稱、哪幾天、時間都要填" }, 400, h);
+    // 編輯已經設好的提醒：只有設的人可以改
+    if (b.habitId) {
+      const old = await env.DB.prepare("SELECT * FROM assigned WHERE id = ?").bind(String(b.habitId)).first();
+      if (!old || old.link !== l.id) return json({ error: "找不到這個提醒" }, 404, h);
+      if (old.from_id !== me) return json({ error: "只有設這個提醒的人可以修改" }, 403, h);
+      await env.DB.prepare("UPDATE assigned SET habit = ?, snooze = '' WHERE id = ?").bind(JSON.stringify(habit), old.id).run();
+      const row = await env.DB.prepare("SELECT * FROM subs WHERE id = ?").bind(old.to_id).first();
+      if (row) {
+        const fam = await loadFamily(env);
+        await sendPush(JSON.parse(row.sub), { title: `${fam.nickFor(l.id, old.to_id)}改了你的提醒：${habit.emoji ? habit.emoji + " " : ""}${habit.name}`, body: `${habit.times.join("、")}`, tag: "fam" }, env).catch(() => {});
+      }
+      return json({ ok: true, id: old.id }, 200, h);
+    }
     const n = (await env.DB.prepare("SELECT COUNT(*) AS n FROM assigned WHERE to_id = ?").bind(to).first()).n;
     if (n >= ASSIGN_MAX) return json({ error: `一個人最多被設 ${ASSIGN_MAX} 個提醒` }, 400, h);
     const id = "f" + rid(10);
