@@ -1912,7 +1912,7 @@ let cxShiny = {};
 const QSTAR = { e:1, m:2, h:3 }, QBONUS = 3;
 const AFF_LV = [0, 5, 15, 30, 50];                       // 親密度 Lv1～Lv5 需要的愛心
 const PET_MAX = 3, SNACK_MAX = 3;                        // 每天摸摸、點心的上限
-const SHOP_SEED = 15, SHOP_SNACK = 5;
+const SHOP_SEED = 30, SHOP_SNACK = 5;
 const ACCS = [
   { id:"bow",     emo:"🎀", name:"蝴蝶結", price:10, lv:2, pos:"top" },
   { id:"scarf",   emo:"🧣", name:"小圍巾", price:15, lv:2, pos:"neck" },
@@ -2253,7 +2253,7 @@ function renderCodex(){
     const sp = g.bag[i];
     h += sp ? `<img src="plants/${SPECIES[sp].icon || "seedicon_default"}.webp" alt="${SPECIES[sp].icon ? SPECIES[sp].name + "種子" : "種子"}">` : `<span class="empty"></span>`;
   }
-  h += `</div><p class="note">播下新種子時，會先從袋子拿；袋子空了就隨機抽一顆：約 1/4 是稀有精靈、1/20 是傳說精靈；連續 5 顆沒抽到稀有以上，第 6 顆一定有。節日當天打開 App 會收到節日限定種子；每天喝水滿 10 次（兩次至少隔 20 分鐘才算）也會送一顆。</p></div>`;
+  h += `</div><p class="note">播下新種子時，會先從袋子拿；袋子空了就隨機抽一顆：約 1/4 是稀有精靈、1/20 是傳說精靈；連續 5 顆沒抽到稀有以上，第 6 顆一定有。節日當天打開 App 會收到節日限定種子；每連續 3 天喝水達標也會送一顆，星星商店 30 顆星星也能換一顆。</p></div>`;
   const shown = Object.keys(SPECIES).filter(spShown), total = shown.length * 6;
   const got = Object.values(g.codex).reduce((n, c) => n + new Set([...Object.keys(c.forms), ...Object.keys(c.shiny)]).size, 0);
   h += `<div class="sec-title">精靈圖鑑（${got}/${total}）</div>`;
@@ -2362,7 +2362,7 @@ function render(){
   const d = new Date();
   $("#dateChip").textContent = `${d.getMonth()+1}/${d.getDate()}`;   // 上方多了任務按鈕，日期只留月／日
   const streak = s.streak + (G && s.count >= G ? 1 : 0);
-  { const d = new Date(); $("#streakChip").innerHTML = `${d.getMonth()+1}/${d.getDate()}・🔥<b>${streak}</b>`; }   // 日期和連續天數合成一顆，上方才放得下任務按鈕 $("#streakChip").title = `連續達標 ${streak} 天`;
+  { const d = new Date(); $("#streakChip").innerHTML = `${d.getMonth()+1}/${d.getDate()}・🔥<b>${streak}</b>`; $("#streakChip").title = `連續達標 ${streak} 天`; }   // 日期和連續天數合成一顆，上方才放得下任務按鈕
 
   const next = slots().find(m => m > n);
   $("#nextText").innerHTML = isQuiet(n) ? "勿擾中，安靜陪你 🌙"
@@ -2417,27 +2417,24 @@ function drink(){
     say(pick(LINES.drank));
   }
   const seed = waterSeed();
-  if (seed){ setTimeout(() => { say(`今天喝滿 ${SEED_GOAL} 杯，送你一顆${SPECIES[seed].name}的種子，放進種子袋了 🎁`); rain("🌱"); }, 1600); cheerUntil = Date.now() + 5000; }
+  if (seed){ setTimeout(() => { say(`連續 ${(data.state.streak || 0) + 1} 天達標！送你一顆${SPECIES[seed].name}的種子，放進種子袋了 🎁`); rain("🌱"); }, 1600); cheerUntil = Date.now() + 5000; }
   render();
   setTimeout(render, 2600);
   showToast(`已記錄第 ${s.count} 次`);
   syncNow(true);   // 馬上告訴伺服器喝過了，15 分鐘內不吵你
 }
-// 喝水送種子：一天有效喝水滿 10 次送一顆（兩次至少隔 20 分鐘才算，防連按），每天一顆
-const SEED_GOAL = 10, SEED_GAP = 20;
-function spacedDrinks(list){
-  let n = 0, last = -1e9;
-  for (const m of [...list].sort((a, b) => a - b)) if (m - last >= SEED_GAP){ n++; last = m; }
-  return n;
-}
+// 連續達標送種子：喝滿當天目標，而且連續達標天數剛好是 3 的倍數（第 3、6、9…天），送一顆隨機種子
+const SEED_STREAK = 3;
 function waterSeed(){
-  const s = data.state, g = garden();
-  if (s.seedDay === s.day || spacedDrinks(s.drinkAt || []) < SEED_GOAL) return null;
+  const s = data.state, g = garden(), G = goal();
+  if (!G || s.count < G || s.seedDay === s.day) return null;
+  const streak = (s.streak || 0) + 1;            // 加上今天
+  if (streak % SEED_STREAK) return null;
   if (g.bag.length >= BAG_MAX){
-    if (s.seedFull !== s.day){ s.seedFull = s.day; save(); setTimeout(() => say(`今天喝滿 ${SEED_GOAL} 杯，本來要送你種子，可是種子袋滿了！先播一顆再喝一杯來領 🌱`), 1600); }
+    if (s.seedFull !== s.day){ s.seedFull = s.day; save(); setTimeout(() => say(`連續 ${streak} 天達標，本來要送你種子，可是種子袋滿了！先播一顆再喝一杯來領 🌱`), 1600); }
     return null;
   }
-  const sp = typeof drawSeed === "function" ? drawSeed(g) : pick(COMMON);
+  const sp = drawSeed(g);
   g.bag.push(sp); s.seedDay = s.day; save();
   return sp;
 }
