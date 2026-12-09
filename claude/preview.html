@@ -146,7 +146,7 @@ body{transition:background .8s}
 .bar i{display:block;height:100%;background:var(--leaf);border-radius:3px;transition:width .6s}
 
 /* 今日習慣 */
-.habits{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px;max-width:420px}
+.habits{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px;max-width:420px;flex:none}
 .habits:empty{display:none}
 .hchip{display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:#ffffffc4;font-size:14px;font-weight:700;color:var(--sub);transition:transform .12s}
 .hchip:active{transform:scale(.95)}
@@ -154,6 +154,16 @@ body{transition:background .8s}
 .hchip.due{background:var(--accent);color:#fff;animation:standPulse 1.6s ease-in-out infinite}
 .hchip.due .t{opacity:.9}
 .hchip.done{background:#e3f6e6;color:#2b9a48}
+body.haschips .stage-area{padding-bottom:8px;padding-top:2px}
+body.haschips #plant{margin-top:2px;max-height:27vh}
+body.haschips .plant-meta{margin-top:4px}
+body.haschips .habits{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;max-width:100%;padding:2px 4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+body.haschips .habits::-webkit-scrollbar{display:none}
+body.haschips .hchip{flex:none;padding:7px 12px}
+.habits:not(:has(:nth-child(3))){justify-content:center}
+.btnrow{display:flex;gap:10px;width:100%;max-width:380px;margin-top:12px;flex:none}
+.btnrow .stand{flex:1;margin:0;height:56px;border-radius:28px;font-size:17px;padding:0 8px;white-space:nowrap}
+.btnrow .drink{flex:1.25;margin:0;height:56px;border-radius:28px;font-size:19px;white-space:nowrap}
 .drink{width:100%;max-width:380px;height:64px;border-radius:32px;background:#fff;color:var(--accent);font-size:20px;font-weight:800;
   box-shadow:0 10px 26px #1a5c8f33;transition:transform .12s;margin-top:14px;flex:none}
 .drink:active{transform:scale(.96)}
@@ -700,11 +710,14 @@ input[type=text]{width:140px;text-align:right}
       <button class="codex-link" id="plantSeed" hidden>🌱 播下新種子</button>
       <button class="codex-link" id="openCodex">📖 圖鑑・種子袋</button>
     </div>
-    <div class="habits" id="habitChips"></div>
   </div>
 
-  <button class="stand" id="standBtn" hidden>我起來了 🚶</button>
-  <button class="drink" id="drinkBtn">我喝了 💧</button>
+  <!-- 底部操作區：習慣按鈕一排、「我起來了」和「我喝了」並排，不會互相蓋到 -->
+  <div class="habits" id="habitChips"></div>
+  <div class="btnrow">
+    <button class="stand" id="standBtn" hidden>我起來了 🚶</button>
+    <button class="drink" id="drinkBtn">我喝了 💧</button>
+  </div>
 </main>
 
 <div id="banner" role="status">
@@ -2019,6 +2032,7 @@ function renderChips(){
   const key = JSON.stringify(list.map(h => [h.id, h.emoji, h.name, habitStatus(h), h.snooze]));
   if (box.dataset.key === key) return;
   box.dataset.key = key;
+  document.body.classList.toggle("haschips", list.length > 0);   // 有習慣按鈕時，上面的植物區稍微收緊
   box.innerHTML = "";
   list.forEach(h => {
     const st = habitStatus(h);
