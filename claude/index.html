@@ -197,6 +197,27 @@ body.haschips .hchip{flex:none;padding:7px 12px}
   -webkit-user-select:text;user-select:text}
 #settings.open{transform:translateY(0)}
 .s-wrap{max-width:480px;margin:0 auto}
+
+/* ---------- 時間選擇（早上／下午／晚上） ---------- */
+input[type="time"][hidden]{display:none}
+.tpbtn{border:0;background:transparent;font:inherit;font-size:16px;font-weight:700;color:inherit;padding:6px 4px 6px 10px;white-space:nowrap;text-align:right}
+.row .tpbtn{background:#eef4f9;border-radius:10px;padding:8px 12px}
+#tpSheet{position:fixed;inset:0;z-index:30;background:#0006;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+#tpSheet.open{opacity:1;pointer-events:auto}
+.tpbox{width:100%;max-width:460px;background:#fff;border-radius:22px 22px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 14px);transform:translateY(30px);transition:transform .25s;color:#1f3a4d}
+#tpSheet.open .tpbox{transform:none}
+.tpshow{text-align:center;font-size:30px;font-weight:900;margin:0 0 12px}
+.tpseg{display:flex;gap:6px;background:#eef4f9;border-radius:14px;padding:4px}
+.tpseg button{flex:1;border:0;border-radius:10px;padding:9px 0;font-size:16px;font-weight:800;background:none;color:#5d7a8f}
+.tpseg button.on{background:#1f7fd1;color:#fff}
+.tpl{font-size:13px;font-weight:700;color:#7b93a5;margin:12px 0 6px}
+.tpgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.tpgrid button{border:0;border-radius:10px;background:#f2f6fa;padding:10px 0;font-size:17px;font-weight:800;color:#1f3a4d;line-height:1.1}
+.tpgrid button small{display:block;font-size:10px;font-weight:700;color:#7b93a5}
+.tpgrid button.on{background:#1f7fd1;color:#fff}.tpgrid button.on small{color:#dbeeff}
+.tpbtns{display:flex;gap:10px;margin-top:16px}
+.tpbtns button{flex:1;border:0;border-radius:14px;padding:13px 0;font-size:17px;font-weight:800;background:#eef4f9;color:#5d7a8f}
+.tpbtns #tpOk{background:#1f7fd1;color:#fff}
 /* ---------- 每日任務（暖金色獨立頁） ---------- */
 #quest{position:fixed;inset:0;z-index:6;background:#fbf4e6;overflow-y:auto;-webkit-overflow-scrolling:touch;
   transform:translateX(100%);transition:transform .35s ease;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 40px);
@@ -438,6 +459,7 @@ input[type=text]{width:140px;text-align:right}
 .switch input:checked+span{background:#34c759}
 .switch input:checked+span::after{transform:translateX(20px)}
 .times{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0}
+.tchip{flex:none}.tchip .tpbtn{flex:none;width:auto;height:auto;border-radius:0;font-size:16px;color:var(--ink);padding:6px 2px 6px 12px}
 .tchip{display:flex;align-items:center;background:#eef4f9;border-radius:10px;padding-right:4px}
 .tchip input{background:transparent;padding:6px 4px 6px 10px}
 .tchip button{width:26px;height:26px;border-radius:50%;color:var(--sub);font-size:18px;line-height:1}
@@ -2086,6 +2108,74 @@ function affLine(sp, lv){
   return pick(pool).replace("{plant}", data.settings.plantName || "小芽").replace("{count}", data.state.count).replace("{left}", Math.max(0, g - data.state.count));
 }
 
+
+/* ================== 時間選擇：整個 App 的時間都顯示成「早上／下午／晚上」 ================== */
+// 凌晨 0–4、早上 5–11、下午 12–17（12 點叫中午）、晚上 18–23
+const TP_PERIODS = [["早上", 5, 11], ["下午", 12, 17], ["晚上", 18, 23], ["凌晨", 0, 4]];
+const tpPeriod = h => TP_PERIODS.find(([, a, b]) => h >= a && h <= b)[0];
+const tp12 = h => (h % 12) || 12;
+function tLabel(v){
+  if (!/^\d{2}:\d{2}$/.test(v || "")) return "選時間";
+  const [h, m] = v.split(":").map(Number);
+  return `${h === 12 ? "中午" : tpPeriod(h)} ${tp12(h)}:${pad(m)}`;
+}
+let tpSheet = null;
+function tpOpen(value, done){
+  if (!tpSheet){
+    tpSheet = document.createElement("div");
+    tpSheet.id = "tpSheet";
+    tpSheet.innerHTML = `<div class="tpbox" role="dialog" aria-label="選時間"><div class="tpshow" id="tpShow"></div>
+      <div class="tpseg" id="tpSeg"></div><div class="tpl">幾點</div><div class="tpgrid" id="tpHours"></div>
+      <div class="tpl">幾分</div><div class="tpgrid min" id="tpMins"></div>
+      <div class="tpbtns"><button id="tpCancel">取消</button><button id="tpOk">確定</button></div></div>`;
+    document.body.appendChild(tpSheet);
+    tpSheet.addEventListener("click", e => { if (e.target === tpSheet) tpClose(); });
+  }
+  let [h, m] = (/^\d{2}:\d{2}$/.test(value || "") ? value : "08:00").split(":").map(Number);
+  let per = tpPeriod(h);
+  const draw = () => {
+    $("#tpShow").textContent = tLabel(`${pad(h)}:${pad(m)}`);
+    $("#tpSeg").innerHTML = TP_PERIODS.map(([n]) => `<button data-p="${n}" class="${n === per ? "on" : ""}">${n}</button>`).join("");
+    const [, a, b] = TP_PERIODS.find(p => p[0] === per), hs = [];
+    for (let x = a; x <= b; x++) hs.push(x);
+    $("#tpHours").innerHTML = hs.map(x => `<button data-h="${x}" class="${x === h ? "on" : ""}">${tp12(x)}${x === 12 ? "<small>中午</small>" : ""}</button>`).join("");
+    const ms = [...new Set([0,5,10,15,20,25,30,35,40,45,50,55, m])].sort((x, y) => x - y);
+    $("#tpMins").innerHTML = ms.map(x => `<button data-m="${x}" class="${x === m ? "on" : ""}">${pad(x)}</button>`).join("");
+    tpSheet.querySelectorAll("[data-p]").forEach(b => b.onclick = () => {
+      per = b.dataset.p; const [, a2, b2] = TP_PERIODS.find(p => p[0] === per);
+      if (h < a2 || h > b2) h = per === "早上" ? 8 : per === "下午" ? 14 : per === "晚上" ? 20 : 1;   // 換時段時跳到常用的整點
+      draw();
+    });
+    tpSheet.querySelectorAll("[data-h]").forEach(b => b.onclick = () => { h = Number(b.dataset.h); draw(); });
+    tpSheet.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { m = Number(b.dataset.m); draw(); });
+  };
+  draw();
+  $("#tpCancel").onclick = tpClose;
+  $("#tpOk").onclick = () => { tpClose(); done(`${pad(h)}:${pad(m)}`); };
+  tpSheet.classList.add("open");
+}
+function tpClose(){ if (tpSheet) tpSheet.classList.remove("open"); }
+// 把畫面上所有的時間欄位換成「早上 8:00」按鈕（原本的欄位藏起來、照樣存值，存檔的程式不用改）
+function upgradeTimes(root = document){
+  root.querySelectorAll('input[type="time"]').forEach(inp => {
+    let btn = inp.nextElementSibling && inp.nextElementSibling.classList.contains("tpbtn") ? inp.nextElementSibling : null;
+    if (!btn){
+      btn = document.createElement("button");
+      btn.type = "button"; btn.className = "tpbtn";
+      inp.after(btn); inp.hidden = true;
+      btn.addEventListener("click", () => tpOpen(inp.value, v => {
+        inp.value = v; btn.textContent = tLabel(v);
+        inp.dispatchEvent(new Event("input", { bubbles:true }));
+        inp.dispatchEvent(new Event("change", { bubbles:true }));
+        inp.dispatchEvent(new Event("blur"));
+      }));
+    }
+    const t = tLabel(inp.value);
+    if (btn.textContent !== t) btn.textContent = t;
+  });
+}
+new MutationObserver(() => requestAnimationFrame(() => upgradeTimes())).observe(document.body, { childList:true, subtree:true });
+{ const fs0 = fillSettings; fillSettings = function(){ fs0.apply(this, arguments); upgradeTimes(); }; }   // 設定重新填值後，按鈕文字也跟著更新
 /* ================== 每日新知：排程每天早上寫好放在 news.json（只留近 7 天） ================== */
 let news = null, newsSel = "";
 async function newsLoad(){
@@ -2276,7 +2366,7 @@ function render(){
 
   const next = slots().find(m => m > n);
   $("#nextText").innerHTML = isQuiet(n) ? "勿擾中，安靜陪你 🌙"
-    : next !== undefined ? `下次提醒 <b>${fmt(next)}</b>` : "今天的提醒都結束了";
+    : next !== undefined ? `下次提醒 <b>${tLabel(fmt(next))}</b>` : "今天的提醒都結束了";
   $("#count").innerHTML = `${s.count}<small> / ${G}</small>`;
   updateBadge(owe());
 
@@ -2454,7 +2544,7 @@ function showReminder(main, tail, tag){
 }
 
 /* ================== 設定頁 ================== */
-function openSettings(){ fillSettings(); $("#settings").classList.add("open"); showVer(); $("#myCode").textContent = "你現在的還原碼：" + deviceId(); }
+function openSettings(){ fillSettings(); upgradeTimes(); $("#settings").classList.add("open"); showVer(); $("#myCode").textContent = "你現在的還原碼：" + deviceId(); }
 // 設定最下面顯示目前用的是哪一版（排查「改了卻沒更新」用）
 function showVer(){
   const sw = navigator.serviceWorker, el = $("#appVer");
@@ -2613,11 +2703,11 @@ function renderTimeList(sel, key, firstDefault){
 function renderPreview(){
   const s = data.settings, list = slots();
   let html = list.length
-    ? `每天提醒 <b>${list.length}</b> 次，也就是每日目標：<br>${list.map(fmt).join("、")}`
+    ? `每天提醒 <b>${list.length}</b> 次，也就是每日目標：<br>${list.map(m => tLabel(fmt(m))).join("、")}`
     : `<span class="warn">目前沒有任何提醒時間，換個設定試試看。</span>`;
   if (s.mode === "custom"){
     const blocked = s.times.filter(t => isQuiet(toMin(t)));
-    if (blocked.length) html += `<br><span class="warn">${blocked.join("、")} 落在勿擾時段，不會提醒。</span>`;
+    if (blocked.length) html += `<br><span class="warn">${blocked.map(tLabel).join("、")} 落在勿擾時段，不會提醒。</span>`;
   }
   $("#preview").innerHTML = html;
   if ($("#sitPreview")) renderSitPreview();
@@ -2634,10 +2724,10 @@ function renderSitPreview(){
   const names = [1,2,3,4,5,6,0].filter(d => days.includes(d)).map(d => "日一二三四五六"[d]);
   const which = days.length === 7 ? "每天" : `每週${names.join("、")}`;
   const today = days.includes(new Date().getDay()) ? "" : "（今天不提醒）";
-  let html = `${which}會提醒 <b>${all.length}</b> 次${today}：<br>${all.map(fmt).join("、")}`;
-  if (merged.length) html += `<br>其中 ${merged.map(fmt).join("、")} 跟喝水提醒很接近，會合併成一則。`;
+  let html = `${which}會提醒 <b>${all.length}</b> 次${today}：<br>${all.map(m => tLabel(fmt(m))).join("、")}`;
+  if (merged.length) html += `<br>其中 ${merged.map(m => tLabel(fmt(m))).join("、")} 跟喝水提醒很接近，會合併成一則。`;
   const blocked = s.sitMode === "custom" ? (s.sitTimes||[]).filter(t => isQuiet(toMin(t), s)) : [];
-  if (blocked.length) html += `<br><span class="warn">${blocked.join("、")} 落在勿擾時段，不會提醒。</span>`;
+  if (blocked.length) html += `<br><span class="warn">${blocked.map(tLabel).join("、")} 落在勿擾時段，不會提醒。</span>`;
   el.innerHTML = html;
 }
 function set(k, v){ data.settings[k] = v; save(); fillSettings(); }
@@ -2838,7 +2928,7 @@ function famStatsHTML(list){
         return { d, done:on ? Math.min(done.length, slotsOf.length) : (done.length || null), due:on ? slotsOf.length : 0, dots, rings:on ? slotsOf : [], late };
       });
       const late = rows.flatMap(r => r.late || []);
-      let sub = `${a.days.length === 7 ? "每天" : "每週" + [1,2,3,4,5,6,0].filter(d => a.days.includes(d)).map(d => "日一二三四五六"[d]).join("、")} ${a.times.join("、")}${a.paused ? "・已暫停" : ""}`;
+      let sub = `${a.days.length === 7 ? "每天" : "每週" + [1,2,3,4,5,6,0].filter(d => a.days.includes(d)).map(d => "日一二三四五六"[d]).join("、")} ${a.times.map(tLabel).join("、")}${a.paused ? "・已暫停" : ""}`;
       if (late.length){
         const avg = Math.round(late.reduce((x, y) => x + y, 0) / late.length);
         sub += `<br>平均${avg > 0 ? `比提醒晚 ${fmtDur(avg)}` : avg < 0 ? `比提醒早 ${fmtDur(-avg)}` : "準時"}完成`;
@@ -2934,7 +3024,7 @@ function famRender(){
           return `<span class="d"><i class="${c}"></i>${d.label}</span>`;
         }).join("");
         html += `<div class="frow"><div class="top"><span class="n">${a.emoji ? a.emoji + " " : ""}${esc(a.name)}</span><span class="state ${t.cls}">${t.text}</span><button class="xbtn ebtn" data-edit="${a.id}" aria-label="編輯提醒">編輯</button><button class="xbtn" data-del="${a.id}" aria-label="刪除提醒">刪除</button></div>
-          <div class="sub">${a.days.length === 7 ? "每天" : "每週" + [1,2,3,4,5,6,0].filter(d => a.days.includes(d)).map(d => "日一二三四五六"[d]).join("、")} ${a.times.join("、")}</div>
+          <div class="sub">${a.days.length === 7 ? "每天" : "每週" + [1,2,3,4,5,6,0].filter(d => a.days.includes(d)).map(d => "日一二三四五六"[d]).join("、")} ${a.times.map(tLabel).join("、")}</div>
           <div class="dots">${dots}</div></div>`;
         if (famForm && famForm.id === a.id) html += famFormHTML();   // 編輯表單直接出現在這個任務下面
       });
@@ -2960,7 +3050,7 @@ function famRender(){
   if ((fam.forMe || []).length){
     html += `<div class="sec-title">家人幫我設的提醒</div><div class="card">`;
     fam.forMe.forEach(a => {
-      html += `<div class="row"><div><label>${a.emoji ? a.emoji + " " : ""}${esc(a.name)}</label><div class="hint">${esc(a.from)}設的・${a.times.join("、")}${a.paused ? "・已暫停" : ""}</div></div>
+      html += `<div class="row"><div><label>${a.emoji ? a.emoji + " " : ""}${esc(a.name)}</label><div class="hint">${esc(a.from)}設的・${a.times.map(tLabel).join("、")}${a.paused ? "・已暫停" : ""}</div></div>
         <label class="switch"><input type="checkbox" data-pause="${a.id}" ${a.paused ? "" : "checked"}><span></span></label></div>`;
     });
     html += `<p class="note">關掉就是暫停，設提醒的家人會看到「已暫停」。</p></div>`;
