@@ -197,6 +197,57 @@ body.haschips .hchip{flex:none;padding:7px 12px}
   -webkit-user-select:text;user-select:text}
 #settings.open{transform:translateY(0)}
 .s-wrap{max-width:480px;margin:0 auto}
+/* ---------- 每日任務（暖金色獨立頁） ---------- */
+#quest{position:fixed;inset:0;z-index:6;background:#fbf4e6;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  transform:translateX(100%);transition:transform .35s ease;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 40px);
+  --q-ink:#3a2f22;--q-sub:#8a7a63;--q-gold:#e0a21b;color:var(--q-ink)}
+#quest.open{transform:translateX(0)}
+#quest .s-head{background:#fbf4e6}
+#quest .done{color:#c98a12}
+.qchip{position:relative;gap:2px}
+.topbar{gap:6px}
+.topbar .newschip{padding:9px 10px}
+#streakChip{padding:6px 10px}
+.qchip .qn{font-size:12px;font-weight:800;color:var(--sub);margin-left:2px}
+.qstar{text-align:center;font-size:17px;margin:2px 0 12px}.qstar b{font-size:28px;color:var(--q-gold)}
+.qcard{background:#fff;border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px #3a2f220d}
+.qh{font-weight:900;font-size:16px;margin-bottom:10px}
+.qt{padding:10px 0;border-top:1px solid #f3ead9}.qt:first-of-type{border-top:0;padding-top:0}
+.qtop{display:flex;align-items:center;gap:8px}
+.qtxt{font-weight:700;font-size:15.5px}
+.lvtag{flex:none;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 8px}
+.lv-e{background:#e5f4e8;color:#2f9a4a}.lv-m{background:#e3effb;color:#1f7fd1}.lv-h{background:#fdebd8;color:#d0702a}
+.qbar{height:8px;background:#f2ece1;border-radius:99px;overflow:hidden;margin:8px 0 6px}
+.qbar i{display:block;height:100%;background:var(--q-gold);border-radius:99px;transition:width .4s}
+.qbar.pink i{background:#f08aa8}
+.qt.done .qbar i{background:#4cb963}
+.qfoot{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--q-sub)}
+.qfoot .rw{font-weight:700}.qfoot .got{color:#2f9a4a;font-weight:700}
+.claim{border:0;border-radius:999px;background:var(--q-gold);color:#fff;font-weight:900;font-size:14px;padding:7px 14px;animation:standPulse 1.6s ease-in-out infinite}
+.claim.big{width:100%;font-size:16px;padding:11px}
+.qbonus{text-align:center;margin-top:10px;font-size:14px;color:var(--q-sub);font-weight:700}
+.qbuddy{display:flex;gap:14px;align-items:center}
+.qbimg{position:relative;width:92px;flex:none}.qbimg img{width:100%;display:block}
+.qbinfo{flex:1;min-width:0}.qbinfo b{font-size:17px}
+.lvb{font-weight:900;color:#e0567f;font-size:14px}
+.shop .item{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #f3ead9}.shop .item:first-child{border-top:0}
+.shop .ic{font-size:26px;width:34px;text-align:center;flex:none}
+.shop .nm{flex:1;font-weight:700;font-size:15px}.shop .nm small{display:block;font-weight:500;font-size:12px;color:var(--q-sub)}
+.shop button{flex:none;border:0;border-radius:999px;background:#fff1d0;color:#b47a0c;font-weight:900;font-size:14px;padding:8px 14px;min-width:72px}
+.shop button:disabled{opacity:.4}
+.shop button.wear{background:#fde4ec;color:#d04a76}.shop button.wear.on{background:#e0567f;color:#fff}
+.acc{position:absolute;left:50%;transform:translateX(-50%);font-size:26px;line-height:1;pointer-events:none;z-index:3}
+.qbimg .acc{font-size:24px}
+.buddy .acc{font-size:min(8vw,32px)}
+.buddy.wave img{animation:bWave .8s ease}
+.buddy.spin img{animation:bSpin .8s ease}
+.buddy.jump img{animation:bJump .8s ease}
+@keyframes bWave{0%,100%{transform:rotate(0)}20%{transform:rotate(-9deg)}40%{transform:rotate(8deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(4deg)}}
+@keyframes bSpin{0%{transform:scaleX(1)}25%{transform:scaleX(-1)}50%{transform:scaleX(1)}75%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
+@keyframes bJump{0%,100%{transform:translateY(0) scale(1)}15%{transform:translateY(0) scale(1.08,.9)}45%{transform:translateY(-38%) scale(.95,1.06)}75%{transform:translateY(0) scale(1.06,.94)}}
+.heartpop{position:fixed;z-index:9;font-size:26px;pointer-events:none;transform:translate(-50%,0);animation:heartUp 1.1s ease forwards}
+@keyframes heartUp{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}20%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}
+
 /* ---------- 每日新知（紙張色獨立頁） ---------- */
 #news{position:fixed;inset:0;z-index:6;background:#f6f3ec;overflow-y:auto;-webkit-overflow-scrolling:touch;
   transform:translateX(100%);transition:transform .35s ease;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 40px);
@@ -681,9 +732,10 @@ input[type=text]{width:140px;text-align:right}
 
 <main id="home">
   <div class="topbar">
-    <span class="chip" id="dateChip"></span>
+    <span class="chip" id="dateChip" hidden></span>
     <span class="chip" id="streakChip"></span>
     <span class="grow"></span>
+    <button class="chip famchip newschip qchip" id="openQuest" aria-label="每日任務">🎯<span id="questN" class="qn"></span><span class="dot"></span></button>
     <button class="chip famchip newschip" id="openNews" aria-label="每日新知">🔬<span class="dot"></span></button>
     <button class="chip famchip" id="openFamily" aria-label="家園">❤️ 家園<span class="dot"></span></button>
     <button class="iconbtn" id="openSettings" aria-label="設定">
@@ -700,7 +752,7 @@ input[type=text]{width:140px;text-align:right}
     <div class="yard" id="yard">
       <div class="floor" id="floor"></div>
       <div id="plant" role="img" aria-label="小植物"></div>
-      <button class="buddy" id="buddy" aria-label="首頁夥伴" hidden><img alt=""></button>
+      <button class="buddy" id="buddy" aria-label="首頁夥伴" hidden><img alt=""><span class="acc" id="buddyAcc"></span></button>
       <button class="pet" id="petY" aria-label="小黃雞"><span class="shadow"></span><span class="lie"><span class="body"><img src="pets/chick-yellow.webp" alt=""></span></span><span class="zz">Z</span><span class="zz z2">z</span><span class="zz z3">Z</span></button>
       <button class="pet" id="petW" aria-label="小白雞"><span class="shadow"></span><span class="lie"><span class="body"><img src="pets/chick-white.webp" alt=""><img class="slp" src="pets/chick-white-sleep.webp" alt=""></span></span><span class="zz">Z</span><span class="zz z2">z</span><span class="zz z3">Z</span></button>
     </div>
@@ -731,6 +783,14 @@ input[type=text]{width:140px;text-align:right}
   <div class="s-wrap">
     <div class="s-head"><h1>家園</h1><button class="done" id="closeFamily">完成</button></div>
     <div id="famBody"></div>
+  </div>
+</section>
+
+<!-- ---------- 每日任務、星星商店、夥伴親密度 ---------- -->
+<section id="quest" aria-label="每日任務">
+  <div class="s-wrap">
+    <div class="s-head"><h1>每日任務</h1><button class="done" id="closeQuest">完成</button></div>
+    <div id="questBody"></div>
   </div>
 </section>
 
@@ -1795,6 +1855,8 @@ function renderPlant(md){
   if (wasHidden !== b.hidden && petGeo && !petEvent) PETS.forEach(p => p.el && petMove(p, ...petHome(p)));   // 夥伴出現／離開時小雞換位置
   b.classList.toggle("glow", !!bd && bd.sp === "moon" && isNight());
   if (bd){
+    const wa = ACCS.find(a => a.id === (g.wear || {})[bd.sp]);
+    const ac = $("#buddyAcc"); ac.textContent = wa ? wa.emo : ""; if (wa) accPlace(ac, wa, plantImg(bd.sp, "idle", bd.shiny));
     const src = plantImg(bd.sp, "idle", bd.shiny);
     const im = b.querySelector("img");
     if (!im.src.endsWith(src)) im.src = src;
@@ -1823,6 +1885,206 @@ function showWake(){
 
 /* ---------- 圖鑑頁 ---------- */
 let cxShiny = {};
+/* ================== 每日小任務、星星、夥伴親密度（資料都放在 garden 裡，跟圖鑑一起備份） ================== */
+const QSTAR = { e:1, m:2, h:3 }, QBONUS = 3;
+const AFF_LV = [0, 5, 15, 30, 50];                       // 親密度 Lv1～Lv5 需要的愛心
+const PET_MAX = 3, SNACK_MAX = 3;                        // 每天摸摸、點心的上限
+const SHOP_SEED = 15, SHOP_SNACK = 5;
+const ACCS = [
+  { id:"bow",     emo:"🎀", name:"蝴蝶結", price:10, lv:2, pos:"top" },
+  { id:"scarf",   emo:"🧣", name:"小圍巾", price:15, lv:2, pos:"neck" },
+  { id:"glasses", emo:"👓", name:"圓眼鏡", price:15, lv:3, pos:"eyes" },
+  { id:"hat",     emo:"🎩", name:"紳士帽", price:25, lv:3, pos:"top" },
+  { id:"crown",   emo:"👑", name:"小皇冠", price:40, lv:5, pos:"top" }
+];
+// 親密度升級後多出來的台詞：{plant}植物名字、{count}今天喝幾杯、{left}還差幾杯
+const AFF_LINES = {
+  2: ["你每天都來摸我，我有發現喔。", "今天也一起把水喝完吧！", "被你摸摸頭，整個精神都來了。", "我發現你最近比較常理我了 😊"],
+  3: ["你今天喝了 {count} 杯，再 {left} 杯就達標囉。", "我在旁邊幫你看著{plant}，你專心喝水就好。", "跟你在一起的日子，我都有記下來。", "累了就停下來喝口水，我陪你。"],
+  4: ["其實我最喜歡看你按「我喝了」的樣子。", "就算你偶爾忘記，我也不會生氣啦…一點點而已。", "能當你的夥伴，我覺得自己運氣很好。", "今天也辛苦了，喝杯水休息一下吧。"],
+  5: ["我們已經是最好的夥伴了，對吧？", "不管你今天過得怎樣，我都在這裡。", "謝謝你一直照顧我，換我照顧你了。", "我最喜歡你了，所以要好好喝水喔 💧"]
+};
+const MOVES = { 1:["hop"], 2:["hop","wave"], 3:["hop","wave","spin"], 4:["hop","wave","spin","jump"], 5:["hop","wave","spin","jump"] };
+
+function qhash(str){ let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+function affLv(n){ let lv = 1; AFF_LV.forEach((t, i) => { if (n >= t) lv = i + 1; }); return lv; }
+function affOf(g, sp){ return (g.aff || {})[sp] || 0; }
+
+// 依今天的設定，列出能出的題目（沒開久坐就不出起立題，沒有習慣就不出習慣題）
+function questPool(){
+  const g = goal(), s = data.settings, out = { e:[], m:[], h:[] };
+  const hs = allHabits().filter(h => habitSlots(h).length), sit = sitSlots().length;
+  const drinks = () => data.state.drinkAt || [];
+  if (g >= 2) out.e.push({ id:"w2", text:"喝 2 杯水", need:2, prog:() => data.state.count });
+  if (sit) out.e.push({ id:"s1", text:"起來走走 1 次", need:1, prog:() => data.state.stoodN || 0 });
+  hs.forEach(h => out.e.push({ id:"h1_" + h.id, text:`完成 1 次「${h.emoji || ""}${h.name}」`, need:1, prog:() => habitSlots(h).filter(m => isDone(h, m)).length }));
+  if (g >= 4) out.m.push({ id:"wNoon", text:"中午 12 點前喝 3 杯", need:3, prog:() => drinks().filter(m => m < 720).length });
+  if (g >= 2) out.m.push({ id:"wHalf", text:`喝到 ${Math.ceil(g / 2)} 杯`, need:Math.ceil(g / 2), prog:() => data.state.count });
+  if (sit >= 3) out.m.push({ id:"s3", text:"起來走走 3 次", need:3, prog:() => data.state.stoodN || 0 });
+  hs.filter(h => habitSlots(h).length >= 2).forEach(h => out.m.push({ id:"hA_" + h.id, text:`今天的「${h.emoji || ""}${h.name}」全部完成`, need:habitSlots(h).length, prog:() => habitSlots(h).filter(m => isDone(h, m)).length }));
+  if (g >= 1) out.h.push({ id:"wGoal", text:`喝滿今天的 ${g} 杯`, need:g, prog:() => data.state.count });
+  if (g >= 3) out.h.push({ id:"wOn", text:"提醒響後 10 分鐘內喝水 3 次", need:3, prog:() => slots().filter(m => drinks().some(d => d >= m && d <= m + 10)).length });
+  if (hs.length) out.h.push({ id:"hAll", text:"今天所有習慣都完成", need:hs.reduce((a, h) => a + habitSlots(h).length, 0), prog:() => hs.reduce((a, h) => a + habitSlots(h).filter(m => isDone(h, m)).length, 0) });
+  if (sit >= 2) out.h.push({ id:"sAll", text:`起來走走 ${Math.min(sit, 5)} 次`, need:Math.min(sit, 5), prog:() => data.state.stoodN || 0 });
+  return out;
+}
+function questToday(){
+  const g = garden(), today = dayKey();
+  if (g.quest && g.quest.day === today) return g.quest;
+  // 新的一天：昨天完成但忘了領的星星自動入帳
+  if (g.quest) g.stars = (g.stars || 0) + g.quest.tasks.filter(t => t.done && !t.claimed).reduce((a, t) => a + QSTAR[t.lv], 0) + (g.quest.tasks.every(t => t.done) && !g.quest.bonus ? QBONUS : 0);
+  const pool = questPool(), seed = qhash(today + deviceId());
+  const tasks = ["e","m","h"].map((lv, i) => {
+    let list = pool[lv];
+    if (!list.length) list = pool.e.length ? pool.e : pool.m;   // 題目不夠時用簡單題補
+    if (!list || !list.length) return null;
+    const t = list[(seed >>> (i * 5)) % list.length];
+    return { id:t.id, lv, done:false, claimed:false };
+  }).filter(Boolean).filter((t, i, a) => a.findIndex(x => x.id === t.id) === i);
+  g.quest = { day:today, tasks, bonus:false };
+  save();
+  return g.quest;
+}
+function questDefs(){ const p = questPool(); return Object.fromEntries([...p.e, ...p.m, ...p.h].map(t => [t.id, t])); }
+// 每次畫面更新時檢查任務有沒有完成
+function questTick(){
+  const q = questToday(), defs = questDefs();
+  let changed = false;
+  q.tasks.forEach(t => {
+    const d = defs[t.id]; if (t.done || !d) return;
+    if (d.prog() >= d.need){ t.done = true; changed = true; showToast(`🎯 任務完成：${d.text}，到任務頁領 ${QSTAR[t.lv]} 顆星星`, false); }
+  });
+  if (changed) save();
+  questBadge();
+}
+function questBadge(){
+  const q = garden().quest; if (!q) return;
+  const done = q.tasks.filter(t => t.done).length, ready = q.tasks.some(t => t.done && !t.claimed) || (q.tasks.every(t => t.done) && !q.bonus);
+  $("#questN").textContent = `${done}/${q.tasks.length}`;
+  $("#openQuest").classList.toggle("new", ready);
+}
+function openQuest(){ $("#quest").classList.add("open"); renderQuest(); }
+function closeQuest(){ $("#quest").classList.remove("open"); }
+// 配件位置：量夥伴圖片的實際輪廓（最上緣、高度），帽子戴在頭頂、眼鏡在臉上、圍巾在脖子
+const accBox = {};
+function accMeasure(src){
+  if (accBox[src]) return Promise.resolve(accBox[src]);
+  return new Promise(res => {
+    const im = new Image();
+    im.onload = () => {
+      try{
+        const W = 64, H = Math.round(64 * im.naturalHeight / im.naturalWidth), c = document.createElement("canvas");
+        c.width = W; c.height = H; const x = c.getContext("2d"); x.drawImage(im, 0, 0, W, H);
+        const a = x.getImageData(0, 0, W, H).data; let top = H, bot = 0;
+        for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) if (a[(y * W + i) * 4 + 3] > 40){ if (y < top) top = y; if (y > bot) bot = y; }
+        accBox[src] = { t: top / H, h: Math.max(.1, (bot - top) / H) };
+      }catch(e){ accBox[src] = { t:.08, h:.85 }; }
+      res(accBox[src]);
+    };
+    im.onerror = () => res(accBox[src] = { t:.08, h:.85 });
+    im.src = src;
+  });
+}
+function accStyle(a, box = { t:.08, h:.85 }){
+  const y = a.pos === "top" ? box.t - .08 : a.pos === "eyes" ? box.t + box.h * .30 : box.t + box.h * .52;
+  return `top:${(y * 100).toFixed(1)}%`;
+}
+function accPlace(el, a, src){ accMeasure(src).then(box => { el.style.cssText = accStyle(a, box); }); }
+function renderQuest(){
+  const g = garden(), q = questToday(), defs = questDefs(), bd = g.buddy;
+  g.stars = g.stars || 0;
+  let h = `<div class="qstar">⭐ <b>${g.stars}</b> 顆星星</div>`;
+  h += `<div class="qcard"><div class="qh">🎯 今日任務</div>`;
+  q.tasks.forEach((t, i) => {
+    const d = defs[t.id] || { text:"（今天的設定改了，這題失效）", need:1, prog:() => 0 };
+    const p = Math.min(d.need, d.prog()), pct = Math.round(p / d.need * 100);
+    h += `<div class="qt ${t.done ? "done" : ""}"><div class="qtop"><span class="lvtag lv-${t.lv}">${{ e:"簡單", m:"普通", h:"挑戰" }[t.lv]}</span><span class="qtxt">${esc(d.text)}</span></div>
+      <div class="qbar"><i style="width:${t.done ? 100 : pct}%"></i></div>
+      <div class="qfoot"><span>${t.done ? "完成 ✓" : `${p} / ${d.need}`}</span>${t.claimed ? `<span class="got">已領 ${QSTAR[t.lv]}⭐</span>` : t.done ? `<button class="claim" data-claim="${i}">領 ${QSTAR[t.lv]} ⭐</button>` : `<span class="rw">${QSTAR[t.lv]} ⭐</span>`}</div></div>`;
+  });
+  const all = q.tasks.length && q.tasks.every(t => t.done);
+  h += `<div class="qbonus">${q.bonus ? `🎉 全部完成，加碼 ${QBONUS}⭐ 已領` : all ? `<button class="claim big" data-bonus="1">🎉 全部完成！領加碼 ${QBONUS} ⭐</button>` : `三個都完成再加碼 ${QBONUS} ⭐`}</div>`;
+  h += `<p class="note" style="margin:8px 0 0">每天半夜換新任務；完成但忘了領的星星，隔天會自動入帳。</p></div>`;
+  // 夥伴親密度
+  h += `<div class="qcard"><div class="qh">💗 夥伴親密度</div>`;
+  if (!bd) h += `<p class="note" style="margin:0">還沒有首頁夥伴。第一株植物開花後，就能挑一隻精靈當夥伴，一起累積親密度。</p>`;
+  else {
+    const n = affOf(g, bd.sp), lv = affLv(n), nx = AFF_LV[lv] ?? null, pv = AFF_LV[lv - 1];
+    const pet = g.petDay && g.petDay.day === dayKey() ? g.petDay : { p:0, s:0 };
+    const wear = (g.wear || {})[bd.sp], wa = ACCS.find(a => a.id === wear);
+    h += `<div class="qbuddy"><div class="qbimg"><img src="${plantImg(bd.sp, "idle", bd.shiny)}" alt="">${wa ? `<span class="acc" id="qAcc">${wa.emo}</span>` : ""}</div>
+      <div class="qbinfo"><b>${SPECIES[bd.sp].name}</b>　<span class="lvb">Lv.${lv}</span><div class="qbar pink"><i style="width:${nx === null ? 100 : Math.round((n - pv) / (nx - pv) * 100)}%"></i></div>
+      <div class="note" style="margin:2px 0 0">💗 ${n}${nx === null ? "（滿級）" : ` / ${nx} 升到 Lv.${lv + 1}`}</div>
+      <div class="note" style="margin:2px 0 0">今天摸摸 ${Math.min(pet.p, PET_MAX)}/${PET_MAX}・點心 ${pet.s || 0}/${SNACK_MAX}</div></div></div>
+      <div class="note" style="margin:6px 0 0;line-height:1.7">在首頁點夥伴就是摸摸它（一天 ${PET_MAX} 次各 +1💗）。<br>Lv.2 會揮手、可以戴配件・Lv.3 會轉圈、說心裡話・Lv.4 會跳起來・Lv.5 可以戴皇冠</div>`;
+  }
+  h += `</div>`;
+  // 星星商店
+  const owned = g.acc || [];
+  h += `<div class="qcard"><div class="qh">🛍️ 星星商店</div>
+    <div class="shop"><div class="item"><span class="ic">🌱</span><div class="nm">抽一顆種子<small>放進種子袋（${g.bag.length}/${BAG_MAX}）</small></div><button data-buy="seed" ${g.stars < SHOP_SEED || g.bag.length >= BAG_MAX ? "disabled" : ""}>${SHOP_SEED} ⭐</button></div>
+    <div class="item"><span class="ic">🍪</span><div class="nm">夥伴點心<small>+3💗，一天 ${SNACK_MAX} 次</small></div><button data-buy="snack" ${!bd || g.stars < SHOP_SNACK ? "disabled" : ""}>${SHOP_SNACK} ⭐</button></div>`;
+  ACCS.forEach(a => {
+    const has = owned.includes(a.id), lv = bd ? affLv(affOf(g, bd.sp)) : 0, on = bd && (g.wear || {})[bd.sp] === a.id;
+    h += `<div class="item"><span class="ic">${a.emo}</span><div class="nm">${a.name}<small>夥伴 Lv.${a.lv} 以上可以戴</small></div>${has
+      ? `<button class="wear ${on ? "on" : ""}" data-wear="${a.id}" ${!bd || lv < a.lv ? "disabled" : ""}>${on ? "戴著 ✓" : "戴上"}</button>`
+      : `<button data-buy="${a.id}" ${g.stars < a.price ? "disabled" : ""}>${a.price} ⭐</button>`}</div>`;
+  });
+  h += `</div></div>`;
+  $("#questBody").innerHTML = h;
+  if (bd && $("#qAcc")){ const wa = ACCS.find(a => a.id === (g.wear || {})[bd.sp]); accPlace($("#qAcc"), wa, plantImg(bd.sp, "idle", bd.shiny)); }
+  const box = $("#questBody");
+  box.querySelectorAll("[data-claim]").forEach(b => b.onclick = () => {
+    const t = q.tasks[+b.dataset.claim]; if (!t.done || t.claimed) return;
+    t.claimed = true; g.stars += QSTAR[t.lv]; save(); rain("⭐"); renderQuest(); questBadge();
+  });
+  box.querySelectorAll("[data-bonus]").forEach(b => b.onclick = () => {
+    if (q.bonus || !q.tasks.every(t => t.done)) return;
+    q.tasks.forEach(t => { if (!t.claimed){ t.claimed = true; g.stars += QSTAR[t.lv]; } });
+    q.bonus = true; g.stars += QBONUS; save(); rain("🎉"); renderQuest(); questBadge();
+  });
+  box.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => {
+    const k = b.dataset.buy;
+    if (k === "seed"){
+      if (g.stars < SHOP_SEED || g.bag.length >= BAG_MAX) return;
+      g.stars -= SHOP_SEED; g.bag.push(drawSeed(g)); save(); showToast("一顆新種子放進種子袋了 🌱", false);
+    } else if (k === "snack"){
+      if (!bd || g.stars < SHOP_SNACK) return;
+      const pet = petToday(g);
+      if (pet.s >= SNACK_MAX) return showToast(`今天已經餵 ${SNACK_MAX} 次了，${SPECIES[bd.sp].name}說吃飽了`, false);
+      g.stars -= SHOP_SNACK; pet.s++; addAff(g, bd.sp, 3); save(); say(`${SPECIES[bd.sp].name}：好好吃！謝謝你 🍪`);
+    } else {
+      const a = ACCS.find(x => x.id === k); if (!a || g.stars < a.price) return;
+      g.stars -= a.price; (g.acc = g.acc || []).push(a.id); save(); showToast(`買到${a.name} ${a.emo}`, false);
+    }
+    renderQuest(); render();
+  });
+  box.querySelectorAll("[data-wear]").forEach(b => b.onclick = () => {
+    if (!bd) return;
+    g.wear = g.wear || {};
+    g.wear[bd.sp] = g.wear[bd.sp] === b.dataset.wear ? null : b.dataset.wear;
+    save(); renderQuest(); render();
+  });
+}
+function petToday(g){
+  if (!g.petDay || g.petDay.day !== dayKey()) g.petDay = { day:dayKey(), p:0, s:0 };
+  return g.petDay;
+}
+function addAff(g, sp, n){
+  g.aff = g.aff || {};
+  const before = affLv(g.aff[sp] || 0);
+  g.aff[sp] = (g.aff[sp] || 0) + n;
+  const after = affLv(g.aff[sp]);
+  if (after > before){ rain("💗"); setTimeout(() => say(`${SPECIES[sp].name}的親密度升到 Lv.${after} 了！${after === 2 ? "現在會揮手，也可以戴配件囉" : after === 3 ? "現在會轉圈，也會說心裡話了" : after === 4 ? "現在會開心跳起來" : "可以戴上小皇冠了 👑"}`), 900); }
+}
+function affLine(sp, lv){
+  const pool = [];
+  for (let i = 2; i <= lv; i++) pool.push(...AFF_LINES[i]);
+  if (!pool.length || Math.random() < .45) return null;   // 有一半機率還是講物種自己的台詞
+  const g = goal();
+  return pick(pool).replace("{plant}", data.settings.plantName || "小芽").replace("{count}", data.state.count).replace("{left}", Math.max(0, g - data.state.count));
+}
+
 /* ================== 每日新知：排程每天早上寫好放在 news.json（只留近 7 天） ================== */
 let news = null, newsSel = "";
 async function newsLoad(){
@@ -2007,9 +2269,9 @@ function render(){
   $("#standBtn").hidden = standDue() === null;
   const s = data.state, G = goal(), n = nowMin();
   const d = new Date();
-  $("#dateChip").textContent = `${d.getMonth()+1}/${d.getDate()} 週${"日一二三四五六"[d.getDay()]}`;
+  $("#dateChip").textContent = `${d.getMonth()+1}/${d.getDate()}`;   // 上方多了任務按鈕，日期只留月／日
   const streak = s.streak + (G && s.count >= G ? 1 : 0);
-  $("#streakChip").innerHTML = `🔥 <b>${streak}</b> 天`; $("#streakChip").title = `連續達標 ${streak} 天`;
+  { const d = new Date(); $("#streakChip").innerHTML = `${d.getMonth()+1}/${d.getDate()}・🔥<b>${streak}</b>`; }   // 日期和連續天數合成一顆，上方才放得下任務按鈕 $("#streakChip").title = `連續達標 ${streak} 天`;
 
   const next = slots().find(m => m > n);
   $("#nextText").innerHTML = isQuiet(n) ? "勿擾中，安靜陪你 🌙"
@@ -2023,6 +2285,7 @@ function render(){
   gardenTick();
   renderPlant(mood());
   renderChips();
+  questTick();
 }
 
 function renderChips(){
@@ -3045,15 +3308,28 @@ $("#pushBtn").addEventListener("click", enablePush);
 $("#openFamily").addEventListener("click", openFamily);
 $("#openCodex").addEventListener("click", openCodex);
 $("#openNews").addEventListener("click", openNews);
+$("#openQuest").addEventListener("click", openQuest);
+$("#closeQuest").addEventListener("click", closeQuest);
 $("#closeNews").addEventListener("click", closeNews);
 newsLoad();
 $("#plantSeed").addEventListener("click", plantNewSeed);
 $("#closeCodex").addEventListener("click", closeCodex);
 $("#buddy").addEventListener("click", () => {
-  const b = $("#buddy"), bd = garden().buddy; if (!bd) return;
-  b.classList.remove("hop"); void b.offsetWidth; b.classList.add("hop"); setTimeout(() => b.classList.remove("hop"), 700);
-  say(pick(BUDDY_LINES[bd.sp] || ["嗨！"]));
+  const g = garden(), b = $("#buddy"), bd = g.buddy; if (!bd) return;
+  const pet = petToday(g);
+  if (pet.p < PET_MAX){ pet.p++; addAff(g, bd.sp, 1); save(); heartPop(b); }
+  const lv = affLv(affOf(g, bd.sp)), mv = pick(MOVES[lv]);
+  ["hop","wave","spin","jump"].forEach(c => b.classList.remove(c)); void b.offsetWidth; b.classList.add(mv);
+  setTimeout(() => b.classList.remove(mv), 900);
+  say(affLine(bd.sp, lv) || pick(BUDDY_LINES[bd.sp] || ["嗨！"]));
+  if ($("#quest").classList.contains("open")) renderQuest();
 });
+function heartPop(el){
+  const r = el.getBoundingClientRect(), h = document.createElement("span");
+  h.className = "heartpop"; h.textContent = "💗";
+  h.style.left = (r.left + r.width / 2) + "px"; h.style.top = (r.top + r.height * .25) + "px";
+  document.body.appendChild(h); setTimeout(() => h.remove(), 1100);
+}
 $("#closeFamily").addEventListener("click", closeFamily);
 $("#addHabit").addEventListener("click", () => {
   const list = data.settings.habits = data.settings.habits || [];

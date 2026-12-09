@@ -1,5 +1,5 @@
 // 喝水啦 service worker：離線快取 + 伺服器推播 + 圖示紅點
-const CACHE = "hoshuila-v54";
+const CACHE = "hoshuila-v55";
 try { importScripts("./opencc-t2cn.js"); } catch (err) {}   // 繁轉簡（只有使用者選簡體時才會用到）
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./opencc-t2cn.js", "./icon-180.png", "./icon-512.png", "./lines.json", "./pets/chick-yellow.webp", "./pets/chick-white.webp", "./pets/chick-white-sleep.webp",
   ...Array.from({ length: 33 }, (_, i) => `./stickers/s${String(i + 1).padStart(2, "0")}.webp`), "./stickers/c01.webp", "./stickers/c02.webp", "./stickers/c03.webp", "./stickers/c04.webp"];
