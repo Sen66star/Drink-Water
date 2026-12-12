@@ -3064,6 +3064,12 @@ function habitToday(a, f){
   return { cls:"wait", text: done.length ? `${done.length}/${slots.length}` : `${fmt(slots.find(m => m > n))} 提醒` };
 }
 /* ---------- 家園・數據概覽：每位家人近 7 天的喝水和指派任務 ---------- */
+// 提醒時間的精簡寫法：「每天 7 次・早上 8:00～晚上 8:00」，兩個以內就直接列出來
+function timesBrief(a){
+  const days = a.days.length === 7 ? "每天" : a.days.length === 5 && [1,2,3,4,5].every(d => a.days.includes(d)) ? "平日" : a.days.length === 2 && a.days.includes(0) && a.days.includes(6) ? "週末" : "週" + [1,2,3,4,5,6,0].filter(d => a.days.includes(d)).map(d => "日一二三四五六"[d]).join("");
+  const t = [...a.times].sort();
+  return t.length <= 2 ? `${days} ${t.map(tLabel).join("、")}` : `${days} ${t.length} 次・${tLabel(t[0])}～${tLabel(t.at(-1))}`;
+}
 function famStatsHTML(list){
   const fs = list.filter(f => f.role !== "cared");
   if (!fs.length) return `<div class="card" style="padding:18px 16px"><p class="note" style="margin:0">你照顧的家人才會出現在這裡。邀請家人並選「我照顧他」或「互相照顧」，就能看到他的喝水和任務紀錄。</p></div>`;
@@ -3088,16 +3094,12 @@ function famStatsHTML(list){
         return { d, done:on ? Math.min(done.length, slotsOf.length) : (done.length || null), due:on ? slotsOf.length : 0, dots, rings:on ? slotsOf : [], late };
       });
       const late = rows.flatMap(r => r.late || []);
-      let sub = `${a.days.length === 7 ? "每天" : "每週" + [1,2,3,4,5,6,0].filter(d => a.days.includes(d)).map(d => "日一二三四五六"[d]).join("、")} ${a.times.map(tLabel).join("、")}${a.paused ? "・已暫停" : ""}`;
-      if (late.length){
-        const avg = Math.round(late.reduce((x, y) => x + y, 0) / late.length);
-        sub += `<br>平均${avg > 0 ? `比提醒晚 ${fmtDur(avg)}` : avg < 0 ? `比提醒早 ${fmtDur(-avg)}` : "準時"}完成`;
-      }
+      const sub = `${timesBrief(a)}${a.paused ? "・已暫停" : ""}`;
       html += statItem(`${a.emoji ? a.emoji + " " : ""}${esc(a.name)}`, sub, rows, "task");
     });
     if (!(f.assigned || []).length) html += `<p class="note" style="margin:8px 0 0">還沒幫${name}設任務，到「家人」分頁按「幫他設提醒」。</p>`;
     return html + `</div>`;
-  }).join("") + `<p class="note" style="text-align:center;margin:4px 0 16px">● 實際完成時間　○ 提醒時間<br>完成時間從這一版開始記錄，之前的紀錄只有次數</p>`;
+  }).join("");
 }
 const fmtDur = m => m >= 60 ? `${Math.floor(m / 60)} 小時${m % 60 ? ` ${m % 60} 分` : ""}` : `${m} 分鐘`;
 function statItem(title, sub, rows, kind){
@@ -3117,8 +3119,7 @@ function statItem(title, sub, rows, kind){
       ${kind === "task" ? `<em>${[...(r.dots || [])].sort((x, y) => x - y).map(fmt).join(" ")}</em>` : ""}</div>`).join("");
   return `<div class="sitem"><div class="top"><span class="n">${title}</span><span class="pct ${cls}">${pct === null ? "—" : pct + "%"}</span></div>
     <div class="sum">近 7 天完成 <b>${done}</b> 次${due ? `，應完成 ${due} 次` : ""}</div>${sub ? `<div class="sub">${sub}</div>` : ""}
-    <div class="bars">${bars}</div>
-    <div class="strip"><div class="axis"><span></span><div><i style="left:0">0</i><i style="left:25%">6</i><i style="left:50%">12</i><i style="left:75%">18</i><i style="left:100%">24</i></div>${kind === "task" ? "<em></em>" : ""}</div>${strip}</div></div>`;
+    <div class="bars">${bars}</div></div>`;
 }
 function famRender(){
   if (document.activeElement && ["signText", "chatText"].includes(document.activeElement.id)) return;   // 正在打字，先別重畫
@@ -3184,7 +3185,7 @@ function famRender(){
           return `<span class="d"><i class="${c}"></i>${d.label}</span>`;
         }).join("");
         html += `<div class="frow"><div class="top"><span class="n">${a.emoji ? a.emoji + " " : ""}${esc(a.name)}</span><span class="state ${t.cls}">${t.text}</span><button class="xbtn ebtn" data-edit="${a.id}" aria-label="編輯提醒">編輯</button><button class="xbtn" data-del="${a.id}" aria-label="刪除提醒">刪除</button></div>
-          <div class="sub">${a.days.length === 7 ? "每天" : "每週" + [1,2,3,4,5,6,0].filter(d => a.days.includes(d)).map(d => "日一二三四五六"[d]).join("、")} ${a.times.map(tLabel).join("、")}</div>
+          <div class="sub">${timesBrief(a)}</div>
           <div class="dots">${dots}</div></div>`;
         if (famForm && famForm.id === a.id) html += famFormHTML();   // 編輯表單直接出現在這個任務下面
       });
@@ -3204,7 +3205,7 @@ function famRender(){
   if ((fam.forMe || []).length){
     html += `<div class="sec-title">家人幫我設的提醒</div><div class="card">`;
     fam.forMe.forEach(a => {
-      html += `<div class="row"><div><label>${a.emoji ? a.emoji + " " : ""}${esc(a.name)}</label><div class="hint">${esc(a.from)}設的・${a.times.map(tLabel).join("、")}${a.paused ? "・已暫停" : ""}</div></div>
+      html += `<div class="row"><div><label>${a.emoji ? a.emoji + " " : ""}${esc(a.name)}</label><div class="hint">${esc(a.from)}設的・${timesBrief(a)}${a.paused ? "・已暫停" : ""}</div></div>
         <label class="switch"><input type="checkbox" data-pause="${a.id}" ${a.paused ? "" : "checked"}><span></span></label></div>`;
     });
     html += `<p class="note">關掉就是暫停，設提醒的家人會看到「已暫停」。</p></div>`;
