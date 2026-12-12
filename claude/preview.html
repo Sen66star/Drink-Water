@@ -452,22 +452,39 @@ input[type="time"][hidden]{display:none}
 .tbub{max-width:72%;padding:8px 12px;border-radius:16px 16px 16px 4px;background:#f3ece4;color:var(--f-ink);font-size:15px;line-height:1.45;white-space:pre-wrap;word-break:break-word;text-align:left}
 .chat .m.mine .tbub{background:#d9f0dc;border-radius:16px 16px 4px 16px}
 .tbub.big{max-width:none;font-size:18px;padding:14px 18px;border-radius:18px;margin:0 auto 6px;max-height:50vh;overflow:auto}
-/* 拍打動作：聊天室按鈕、訊息、動畫 */
-.cpanel .acts{display:flex;gap:6px;padding:2px 2px 10px;margin-bottom:8px;border-bottom:1px dashed #eadbc9}
-.cpanel .acts button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;font:inherit;font-size:12px;color:var(--f-ink);background:#fff7ef;border:1.5px solid #f0dfcc;border-radius:14px;padding:6px 0 5px;cursor:pointer;transition:transform .12s cubic-bezier(.23,1,.32,1)}
-.cpanel .acts button:active{transform:scale(.95)}
-.cpanel .acts b{font-size:24px;line-height:1.15;font-weight:normal}
-.abub{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#fff1e0;border:1.5px dashed #efc49b;color:#8a5a3a;font-size:14px;line-height:1.3}
-.abub b{font-size:18px;font-weight:normal}
-#actFx{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(60,35,20,.30);opacity:0;-webkit-tap-highlight-color:transparent}
-#actFx .stage{position:relative;width:220px;height:220px}
-#actFx .nuo{position:absolute;inset:20px;transform-origin:50% 88%}
-#actFx .nuo svg{width:100%;height:100%;display:block;overflow:visible}
-#actFx .f1{opacity:0}
-#actFx .hand{position:absolute;left:50%;top:50%;width:80px;height:80px;margin:-40px 0 0 -40px;font-size:68px;line-height:80px;text-align:center;opacity:0}
-#actFx .boom{position:absolute;left:50%;top:50%;width:160px;height:44px;margin:-22px 0 0 -80px;text-align:center;line-height:44px;font-size:32px;font-weight:900;color:#e2553f;white-space:nowrap;opacity:0;text-shadow:2px 2px 0 #fff,-2px 2px 0 #fff,2px -2px 0 #fff,-2px -2px 0 #fff,0 4px 8px rgba(90,40,20,.25)}
-#actFx .spark{position:absolute;left:50%;top:38%;width:30px;height:30px;margin:-15px 0 0 -15px;font-size:22px;line-height:30px;text-align:center;opacity:0}
-#actFx .cap{margin-top:14px;max-width:86vw;background:#fffaf3;color:#5a3a2a;font-size:17px;padding:10px 18px;border-radius:999px;box-shadow:0 6px 18px rgba(90,58,42,.18);opacity:0}
+/* 拍打動作：輸入列小手按鈕、動作列、聊天訊息、全螢幕動畫 */
+.cact{flex:none;border:0;background:#fff;border-radius:50%;width:42px;height:42px;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px #3b2a1e14}
+.cact.on,.cemo.on{background:#fde6d3}
+.aicon{display:inline-block;width:30px;height:26px;flex:none}
+.aicon svg{width:100%;height:100%;display:block;overflow:hidden}
+.aicon.down{transform:rotate(-70deg)}
+.cact .aicon{width:34px;height:30px;transform:rotate(-70deg)}
+.cacts{flex:none;display:flex;gap:6px;padding:10px 12px;background:#fff;border-top:1px solid #f0e2d2}
+.cacts[hidden]{display:none}
+.cacts button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;font:inherit;font-size:13px;color:var(--f-ink);background:#fff7ef;border:1.5px solid #f0dfcc;border-radius:14px;padding:8px 0 6px;cursor:pointer;transition:transform .12s cubic-bezier(.23,1,.32,1)}
+.cacts button:active{transform:scale(.95)}
+.cacts .aicon{width:44px;height:38px}
+.abub{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 8px;border-radius:999px;background:#fff1e0;border:1.5px dashed #efc49b;color:#8a5a3a;font-size:14px;line-height:1.3}
+.abub .aicon{width:32px;height:27px}
+#actFx{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(60,35,20,.32);opacity:0;-webkit-tap-highlight-color:transparent}
+#actFx .ax-stage{position:relative;width:260px;height:260px;overflow:hidden;border-radius:28px;background:#f6e7d6;box-shadow:0 10px 30px rgba(60,35,20,.25)}
+#actFx .ax-world,#actFx .ax-layer{position:absolute;inset:0}
+#actFx .ax-mir{transform:scaleX(-1)}
+#actFx .ax-nuo{position:absolute;left:30px;top:40px;width:200px;height:200px;transform-origin:50% 89%}
+#actFx .ax-nuo svg{width:100%;height:100%;display:block;overflow:visible}
+#actFx #ax-hair{transform-box:view-box;transform-origin:100px 47px}
+#actFx #ax-bump{opacity:0;transform-box:fill-box;transform-origin:50% 100%}
+#actFx .ax-ck{transform-box:fill-box;transform-origin:center}
+#actFx .ax-arm{position:absolute;width:210px;height:70px;transform-origin:195px 35px}
+#actFx .ax-arm svg{width:100%;height:100%;display:block;overflow:visible}
+#actFx .ax-fx{position:absolute;inset:0;width:260px;height:260px;overflow:visible;pointer-events:none}
+#actFx .ax-sw{fill:none;stroke:#fffaf3;stroke-linecap:round;opacity:0}
+#actFx .ax-ring{fill:none;stroke:#fffaf3;stroke-width:5;opacity:0;transform-box:fill-box;transform-origin:center}
+#actFx .ax-ray{stroke:#5b3a2c;stroke-width:5;stroke-linecap:round;opacity:0}
+#actFx .ax-heart,#actFx .ax-tear,#actFx .ax-star{position:absolute;left:0;top:0;opacity:0}
+#actFx .ax-heart{width:24px;height:22px}#actFx .ax-tear{width:14px;height:20px}#actFx .ax-star{width:20px;height:20px}
+#actFx .ax-boom{position:absolute;left:0;top:0;font-size:30px;font-weight:900;color:#e2553f;white-space:nowrap;opacity:0;text-shadow:2px 2px 0 #fff,-2px 2px 0 #fff,2px -2px 0 #fff,-2px -2px 0 #fff,0 4px 8px rgba(90,40,20,.2)}
+#actFx .ax-cap{margin-top:16px;max-width:86vw;background:#fffaf3;color:#5a3a2a;font-size:17px;padding:10px 18px;border-radius:999px;box-shadow:0 6px 18px rgba(90,58,42,.18);opacity:0}
 .chatbar{display:flex;gap:8px;align-items:flex-end;margin:10px 0 4px}
 .chatbar textarea{flex:1;resize:none;border:1.5px solid #f0d9bf;border-radius:18px;padding:9px 14px;font-size:16px;line-height:1.35;font-family:inherit;background:#fff;max-height:140px;box-sizing:border-box}
 .chatbar button{flex:none;border:0;border-radius:18px;padding:10px 16px;font-weight:800;font-size:15px;background:var(--f-accent, #d9703c);color:#fff}
@@ -864,7 +881,8 @@ input[type=text]{width:140px;text-align:right}
   <div class="cpeople" id="chatPeople"></div>
   <div class="cthread" id="chatThread"></div>
   <div class="cpanel" id="chatPanel" hidden></div>
-  <div class="cbar"><button class="cemo" id="chatEmo" aria-label="貼圖">😊</button><textarea id="chatText" rows="1" placeholder="輸入訊息…"></textarea><button class="csend" id="chatSend">傳送</button></div>
+  <div class="cacts" id="chatActs" hidden></div>
+  <div class="cbar"><button class="cemo" id="chatEmo" aria-label="貼圖">😊</button><button class="cact" id="chatAct" aria-label="拍拍打打"></button><textarea id="chatText" rows="1" placeholder="輸入訊息…"></textarea><button class="csend" id="chatSend">傳送</button></div>
 </section>
 <button class="chattab" id="chatTab" aria-label="聊天室" hidden>💬<span class="dot"></span></button>
 
@@ -1981,7 +1999,7 @@ function openChat(){
   clearInterval(chatTimer);
   chatTimer = setInterval(() => { if (!document.hidden && $("#chatPage").classList.contains("open")) famLoad().then(() => { chatRender(); chatMarkSeen(); }); }, 10000);
 }
-function closeChat(){ $("#chatPage").classList.remove("open"); clearInterval(chatTimer); $("#chatPanel").hidden = true; $("#chatText").blur(); chatDot(); }
+function closeChat(){ $("#chatPage").classList.remove("open"); clearInterval(chatTimer); $("#chatPanel").hidden = true; $("#chatActs").hidden = true; $("#chatText").blur(); chatDot(); }
 function chatMarkSeen(){
   const last = Math.max(0, ...((fam && fam.stickers) || []).filter(x => !x.mine).map(x => x.at));
   try{ localStorage.setItem(chatSeenKey, String(last)); localStorage.setItem("hoshuila-stk-seen", String(last)); }catch(e){}
@@ -2025,7 +2043,7 @@ function chatRender(force){
 }
 function chatPanelRender(){
   const pn = $("#chatPanel");
-  pn.innerHTML = `<div class="acts">${ACTS.map(([id, v, e]) => `<button data-act="${id}"><b>${e}</b>${v}一下</button>`).join("")}</div><div class="signbox"><input id="signText" maxlength="${SIGN_MAX}" placeholder="✏️ 打字讓糯糯舉牌子（${SIGN_MAX} 字內）" value="${esc(famSignText)}" autocomplete="off">
+  pn.innerHTML = `<div class="signbox"><input id="signText" maxlength="${SIGN_MAX}" placeholder="✏️ 打字讓糯糯舉牌子（${SIGN_MAX} 字內）" value="${esc(famSignText)}" autocomplete="off">
       <div class="stkgrid signs">${SIGNS.map(id => `<button data-cstk="${id}" aria-label="舉牌子">${stkHTML(id, famSignText || "打字")}</button>`).join("")}</div></div>
     <div class="stkgrid">${STICKERS.map(([id]) => `<button data-cstk="${id}" aria-label="${STK[id].label}">${stkHTML(id)}</button>`).join("")}</div>`;
   const si = $("#signText");
@@ -2033,7 +2051,6 @@ function chatPanelRender(){
     famSignText = Array.from(si.value).slice(0, SIGN_MAX).join("");
     pn.querySelectorAll(".signs .sign").forEach(x => { x.innerHTML = signSVG(famSignText || "打字"); });
   };
-  pn.querySelectorAll("[data-act]").forEach(b => b.onclick = () => actSend(b.dataset.act));
   pn.querySelectorAll("[data-cstk]").forEach(b => b.onclick = () => {
     const id = b.dataset.cstk, text = SIGNS.includes(id) ? famSignText.trim() : "";
     if (SIGNS.includes(id) && !text){ si.focus(); showToast("先在上面打字，再選要舉哪一張牌子", false); return; }
@@ -2059,14 +2076,28 @@ async function chatSend(sticker, text){
   const ct = $("#chatText");
   const grow = () => { ct.style.height = "auto"; ct.style.height = Math.min(ct.scrollHeight, 120) + "px"; };
   ct.addEventListener("input", grow);
-  ct.addEventListener("focus", () => { $("#chatPanel").hidden = true; });
+  ct.addEventListener("focus", () => { $("#chatPanel").hidden = true; $("#chatActs").hidden = true; $("#chatEmo").classList.remove("on"); $("#chatAct").classList.remove("on"); });
   $("#chatSend").addEventListener("click", () => {
     const text = ct.value.trim(); if (!text){ ct.focus(); return; }
     ct.value = ""; grow(); chatSend("txt", text);
   });
+  // 動作清單定義在後面，等整份程式跑完再建按鈕
+  setTimeout(() => {
+    $("#chatAct").innerHTML = actIcon("a_pat");
+    $("#chatActs").innerHTML = ACTS.map(([id, v]) => `<button data-act="${id}">${actIcon(id)}${v}一下</button>`).join("");
+    $("#chatActs").querySelectorAll("[data-act]").forEach(b => b.onclick = () => actSend(b.dataset.act));
+  }, 0);
+  const panelsSync = () => { $("#chatEmo").classList.toggle("on", !$("#chatPanel").hidden); $("#chatAct").classList.toggle("on", !$("#chatActs").hidden); };
+  $("#chatAct").addEventListener("click", () => {
+    const pa = $("#chatActs");
+    pa.hidden = !pa.hidden; if (!pa.hidden){ $("#chatPanel").hidden = true; ct.blur(); }
+    panelsSync();
+    requestAnimationFrame(() => { const b = $("#chatThread"); b.scrollTop = b.scrollHeight; });
+  });
   $("#chatEmo").addEventListener("click", () => {
     const pn = $("#chatPanel");
-    if (pn.hidden){ chatPanelRender(); pn.hidden = false; ct.blur(); } else pn.hidden = true;
+    if (pn.hidden){ chatPanelRender(); pn.hidden = false; $("#chatActs").hidden = true; ct.blur(); } else pn.hidden = true;
+    panelsSync();
     requestAnimationFrame(() => { const b = $("#chatThread"); b.scrollTop = b.scrollHeight; });
   });
   $("#closeChat").addEventListener("click", closeChat);
@@ -2074,7 +2105,7 @@ async function chatSend(sticker, text){
   // 手勢：首頁往左滑打開聊天室，聊天室往右滑回首頁
   let sx = 0, sy = 0, st = 0, skip = false;
   const start = e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now();
-    skip = !!e.target.closest(".habits, input, textarea, .stkgrid, .cpeople, #tpSheet"); };
+    skip = !!e.target.closest(".habits, input, textarea, .stkgrid, .cpeople, .cacts, #tpSheet"); };
   const end = (e, dir, fn) => {
     if (skip) return;
     const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
@@ -2953,82 +2984,205 @@ const STK = Object.fromEntries(STICKERS.map(([id, label, emo]) => [id, { label, 
 // 舉牌子貼圖：糯糯舉著空白牌子，牌子上印使用者自己打的字
 const SIGNS = ["c01","c02","c03","c04"], SIGN_MAX = 8;
 /* ---------- 拍打動作：拍一下、打一下、捶一下、戳一下、捏一下 ---------- */
-// [id, 動詞, 手, 狀聲詞]（手的 emoji 需要 iOS 15.4 以上；推播本來就要 16.4，所以一定看得到）
-const ACTS = [["a_pat","拍","🫳","拍拍～"],["a_hit","打","🫲","啪！"],["a_pound","捶","👊","咚！"],["a_poke","戳","👉","戳戳！"],["a_pinch","捏","🤏","捏捏～"]];
-const ACT = Object.fromEntries(ACTS.map(([id, v, e, s]) => [id, { v, e, s }]));
+// 糯糯畫風的手（右邊是肩膀＝旋轉軸，左邊是手），動畫用 WAAPI，只動 transform/opacity
+const ACTS = [["a_pat","拍","palm"],["a_hit","打","palm"],["a_pound","捶","fist"],["a_poke","戳","finger"],["a_pinch","捏","pinch"]];
+const ACT = Object.fromEntries(ACTS.map(([id, v, hand]) => [id, { v, hand }]));
 const actText = (x, name) => x.mine ? `你${ACT[x.sticker].v}了${name}一下` : `${name}${ACT[x.sticker].v}了你一下`;
-const actHTML = (x, name) => `<div class="abub"><b>${ACT[x.sticker].e}</b>${esc(actText(x, name))}</div>`;
-// 糯糯的頭（f0 平常的臉，f1 被打到的臉）
-const NUO_SVG = `<svg viewBox="0 0 200 200" aria-hidden="true">
-  <path d="M100 47 C97 30 104 17 119 18 C112 22 108 30 111 38" fill="none" stroke="#5b3a2c" stroke-width="6" stroke-linecap="round"/>
-  <path d="M30 158 C22 108 46 48 100 46 C154 48 178 108 170 158 C168 171 158 178 145 178 L55 178 C42 178 32 171 30 158 Z" fill="#fff5ec" stroke="#5b3a2c" stroke-width="6" stroke-linejoin="round"/>
-  <ellipse cx="60" cy="132" rx="15" ry="9" fill="#f6b1ac" opacity=".85"/><ellipse cx="140" cy="132" rx="15" ry="9" fill="#f6b1ac" opacity=".85"/>
-  <g class="f0" fill="none" stroke="#5b3a2c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M64 114 q11 -12 22 0"/><path d="M114 114 q11 -12 22 0"/>
-    <path d="M88 128 q12 16 24 0 z" fill="#e9827a"/></g>
-  <g class="f1" fill="none" stroke="#5b3a2c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M64 104 l19 10 l-19 10"/><path d="M136 104 l-19 10 l19 10"/>
-    <path d="M84 140 q5 -7 10 0 q5 7 10 0 q5 -7 10 0 q5 7 10 0"/></g>
+const AO = "#5b3a2c", AF = "#fff5ec";
+const aCap = (x1, y1, x2, y2) => `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${AO}" stroke-width="23"/><path d="M${x1} ${y1} L${x2} ${y2}" stroke="${AF}" stroke-width="11"/>`;
+function handSVG(kind, vb = "0 0 210 70"){
+  let palm = [54, 36, 25, 22], fingers = "", top = "";
+  if (kind === "palm") fingers = aCap(62,44,62,61) + aCap(50,30,28,14) + aCap(48,34,20,27) + aCap(48,38,21,43) + aCap(50,42,30,56);
+  if (kind === "finger"){
+    fingers = aCap(58,26,48,22) + aCap(48,35,14,35);
+    top = `<path d="M40 44 q5 6 12 4" fill="none" stroke="${AO}" stroke-width="4" stroke-linecap="round"/><path d="M50 50 q5 5 12 3" fill="none" stroke="${AO}" stroke-width="4" stroke-linecap="round"/>`;
+  }
+  if (kind === "fist"){
+    palm = [48, 36, 28, 25];
+    top = `<g fill="none" stroke="${AO}" stroke-width="4.5" stroke-linecap="round"><path d="M22 26 L32 28"/><path d="M21 36 L32 36"/><path d="M23 46 L32 44"/><path d="M34 50 q12 -8 26 -3"/></g>`;
+  }
+  if (kind === "pinch") fingers = `<g class="open">${aCap(48,30,24,18) + aCap(50,42,26,54)}</g><g class="shut" opacity="0">${aCap(48,32,20,32) + aCap(48,40,20,39)}</g>`;
+  const [cx, cy, rx, ry] = palm;
+  return `<svg viewBox="${vb}" aria-hidden="true"><g stroke-linecap="round">
+    <path d="M66 35 L215 35" stroke="${AO}" stroke-width="34"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${AO}"/>
+    <path d="M66 35 L215 35" stroke="${AF}" stroke-width="22"/>${fingers}
+    <ellipse cx="${cx}" cy="${cy}" rx="${rx - 5.5}" ry="${ry - 5.5}" fill="${AF}"/>
+    ${kind === "fist" ? "" : `<ellipse cx="56" cy="39" rx="8" ry="5" fill="#f6b1ac" opacity=".75"/>`}${top}</g></svg>`;
+}
+// 按鈕和聊天訊息用的小手圖示（只取手的部分）
+const actIcon = id => `<i class="aicon${id === "a_pat" ? " down" : ""}">${handSVG(ACT[id].hand, "0 -6 96 82")}</i>`;
+const actHTML = (x, name) => `<div class="abub">${actIcon(x.sticker)}${esc(actText(x, name))}</div>`;
+const HEART = c => `<svg class="ax-heart" viewBox="0 0 24 22"><path d="M12 21 C4 15 1 11 1 7 C1 3.5 3.8 1 7 1 C9.2 1 11 2.3 12 4 C13 2.3 14.8 1 17 1 C20.2 1 23 3.5 23 7 C23 11 20 15 12 21 Z" fill="${c}" stroke="${AO}" stroke-width="2"/></svg>`;
+const STAR = `<svg class="ax-star" viewBox="0 0 20 20"><path d="M10 1 L12.6 7.4 L19 10 L12.6 12.6 L10 19 L7.4 12.6 L1 10 L7.4 7.4 Z" fill="#ffd45c" stroke="${AO}" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+function spiralD(cx, cy, flip){ let d = ""; for (let i = 0; i <= 60; i++){ const t = i / 60, a = t * 2.3 * 2 * Math.PI * flip, r = 11 * t; d += (i ? " L" : "M") + (cx + r * Math.cos(a)).toFixed(1) + " " + (cy + r * Math.sin(a)).toFixed(1); } return d; }
+// 糯糯的頭和表情：f0 平常、f2 捶暈、f3 打（委屈哭）、f4 戳（不耐煩）、f5 捏（快哭）、f6 拍（好舒服）
+const AX_NUO = `<svg viewBox="0 0 200 200" aria-hidden="true">
+  <path id="ax-hair" d="M100 47 C97 30 104 17 119 18 C112 22 108 30 111 38" fill="none" stroke="${AO}" stroke-width="6" stroke-linecap="round"/>
+  <circle id="ax-bump" cx="128" cy="52" r="12" fill="#ffe9de" stroke="${AO}" stroke-width="5"/>
+  <path d="M30 158 C22 108 46 48 100 46 C154 48 178 108 170 158 C168 171 158 178 145 178 L55 178 C42 178 32 171 30 158 Z" fill="${AF}" stroke="${AO}" stroke-width="6" stroke-linejoin="round"/>
+  <ellipse class="ax-ck" id="ax-ckL" cx="60" cy="132" rx="15" ry="9" fill="#f6b1ac" opacity=".85"/><ellipse class="ax-ck" id="ax-ckR" cx="140" cy="132" rx="15" ry="9" fill="#f6b1ac" opacity=".85"/>
+  <g class="ax-face" id="ax-f0" fill="none" stroke="${AO}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M64 114 q11 -12 22 0"/><path d="M114 114 q11 -12 22 0"/><path d="M88 128 q12 16 24 0 z" fill="#e9827a"/></g>
+  <g class="ax-face" id="ax-f2" fill="none" stroke="${AO}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="0">
+    <path d="${spiralD(75, 112, 1)}" stroke-width="4.5"/><path d="${spiralD(125, 112, -1)}" stroke-width="4.5"/>
+    <path d="M85 148 q15 -20 30 0 q-15 -6 -30 0 z" fill="#e9827a" stroke-width="5.5"/>
+    <path d="M52 118 c-3 6 -5 9 -5 12 a5 5 0 0 0 10 0 c0 -3 -2 -6 -5 -12 z" fill="#9fd3f5" stroke-width="3"/>
+    <path d="M148 118 c-3 6 -5 9 -5 12 a5 5 0 0 0 10 0 c0 -3 -2 -6 -5 -12 z" fill="#9fd3f5" stroke-width="3"/></g>
+  <g class="ax-face" id="ax-f3" fill="none" stroke="${AO}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" opacity="0">
+    <path d="M74 118 q-3 10 0 22" stroke="#9fd3f5" stroke-width="7"/><path d="M126 118 q3 10 0 22" stroke="#9fd3f5" stroke-width="7"/>
+    <path d="M63 112 q12 5 24 0"/><path d="M113 112 q12 5 24 0"/><path d="M64 101 q8 -1 14 -6"/><path d="M136 101 q-8 -1 -14 -6"/>
+    <path d="M90 142 q10 -9 20 0"/></g>
+  <g class="ax-face" id="ax-f4" fill="none" stroke="${AO}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" opacity="0">
+    <path d="M63 108 L87 108"/><path d="M113 108 L137 108"/>
+    <circle cx="69" cy="117" r="5.5" fill="${AO}" stroke="none"/><circle cx="119" cy="117" r="5.5" fill="${AO}" stroke="none"/>
+    <path d="M97 129 q11 3 2 8.5 q10 3 0 8.5" stroke-width="6"/>
+    <path d="M128 80 q5 0 5 -5 M138 75 q0 5 5 5 M143 85 q-5 0 -5 5 M133 90 q0 -5 -5 -5" stroke="#e2553f" stroke-width="3.5"/></g>
+  <g class="ax-face" id="ax-f5" fill="none" stroke="${AO}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="0">
+    <circle cx="75" cy="111" r="13" fill="${AO}"/><circle cx="125" cy="111" r="13" fill="${AO}"/>
+    <circle cx="80" cy="105" r="4.5" fill="#fff" stroke="none"/><circle cx="130" cy="105" r="4.5" fill="#fff" stroke="none"/>
+    <circle cx="71" cy="116" r="2" fill="#fff" stroke="none"/><circle cx="121" cy="116" r="2" fill="#fff" stroke="none"/>
+    <path d="M63 125 q12 6 24 0" stroke="#9fd3f5" stroke-width="4.5"/><path d="M113 125 q12 6 24 0" stroke="#9fd3f5" stroke-width="4.5"/>
+    <path d="M76 140 q6 -5 12 0 q6 5 12 0 q6 -5 12 0 q6 5 12 0"/></g>
+  <g class="ax-face" id="ax-f6" fill="none" stroke="${AO}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" opacity="0">
+    <path d="M63 112 q12 7 24 0"/><path d="M113 112 q12 7 24 0"/><path d="M88 133 q6 7 12 0 q6 7 12 0"/></g>
 </svg>`;
-// 每個動作的手怎麼動、頭怎麼縮（WAAPI，只動 transform/opacity）；hit 是打到的時間點（ms）
-const EO = "cubic-bezier(0.23, 1, 0.32, 1)";
-const T = (x, y, s = "") => `translate(${x}px, ${y}px) ${s}`;
-const ACT_FX = {
-  a_pat: { dur:1000, hit:[250, 550], boom:[64, -96],
-    hands:[[ {o:0,t:T(0,-160),a:0},{o:.25,t:T(0,-82),a:1},{o:.4,t:T(0,-112),a:1},{o:.55,t:T(0,-82),a:1},{o:.8,t:T(0,-120),a:1},{o:1,t:T(0,-150),a:0} ]],
-    head:[ {o:0,t:"scale(1,1)"},{o:.25,t:"scale(1,1)"},{o:.3,t:"scale(1.08,.88)"},{o:.42,t:"scale(1,1)"},{o:.55,t:"scale(1,1)"},{o:.6,t:"scale(1.08,.88)"},{o:.75,t:"scale(1,1)"},{o:1,t:"scale(1,1)"} ] },
-  a_hit: { dur:900, hit:[270], boom:[66, -64],
-    hands:[[ {o:0,t:T(170,6),a:0},{o:.3,t:T(64,10),a:1},{o:.45,t:T(80,10),a:1},{o:1,t:T(170,6),a:0} ]],
-    head:[ {o:0,t:"rotate(0deg)"},{o:.3,t:"rotate(0deg)"},{o:.38,t:"translateX(-16px) rotate(-14deg)"},{o:.55,t:"translateX(4px) rotate(6deg)"},{o:.7,t:"rotate(-3deg)"},{o:1,t:"rotate(0deg)"} ] },
-  a_pound: { dur:950, hit:[290], boom:[66, -98], shake:true,
-    hands:[[ {o:0,t:T(0,-200,"scale(1.1)"),a:0},{o:.3,t:T(0,-74,"scale(1)"),a:1},{o:.45,t:T(0,-104,"scale(1)"),a:1},{o:1,t:T(0,-200,"scale(1.1)"),a:0} ]],
-    head:[ {o:0,t:"scale(1,1)"},{o:.3,t:"scale(1,1)"},{o:.37,t:"scale(1.2,.72)"},{o:.52,t:"scale(.94,1.08)"},{o:.66,t:"scale(1.03,.97)"},{o:1,t:"scale(1,1)"} ] },
-  a_poke: { dur:1000, hit:[300, 560], boom:[-66, -64],
-    hands:[[ {o:0,t:T(-170,22),a:0},{o:.3,t:T(-64,22),a:1},{o:.42,t:T(-86,22),a:1},{o:.56,t:T(-64,22),a:1},{o:.7,t:T(-90,22),a:1},{o:1,t:T(-170,22),a:0} ]],
-    head:[ {o:0,t:"rotate(0deg)"},{o:.3,t:"rotate(0deg)"},{o:.36,t:"translateX(7px) rotate(7deg)"},{o:.5,t:"rotate(0deg)"},{o:.56,t:"rotate(0deg)"},{o:.62,t:"translateX(7px) rotate(7deg)"},{o:.78,t:"rotate(0deg)"},{o:1,t:"rotate(0deg)"} ] },
-  a_pinch: { dur:1150, hit:[320], boom:[0, -104],
-    hands:[[ {o:0,t:T(-150,22),a:0},{o:.28,t:T(-74,22),a:1},{o:.55,t:T(-96,22),a:1},{o:.72,t:T(-96,22),a:1},{o:1,t:T(-160,22),a:0} ],
-           [ {o:0,t:T(150,22,"scaleX(-1)"),a:0},{o:.28,t:T(74,22,"scaleX(-1)"),a:1},{o:.55,t:T(96,22,"scaleX(-1)"),a:1},{o:.72,t:T(96,22,"scaleX(-1)"),a:1},{o:1,t:T(160,22,"scaleX(-1)"),a:0} ]],
-    head:[ {o:0,t:"scale(1,1)"},{o:.28,t:"scale(1,1)"},{o:.55,t:"scale(1.22,.9)"},{o:.72,t:"scale(1.22,.9)"},{o:.82,t:"scale(.95,1.04)"},{o:.92,t:"scale(1.01,.99)"},{o:1,t:"scale(1,1)"} ] }
+const EO = "cubic-bezier(0.23, 1, 0.32, 1)", IO = "cubic-bezier(0.77, 0, 0.175, 1)";
+const SNAP = "cubic-bezier(0.55, 0, 1, 0.45)";   // 只用在「手打下去」那一瞬間：越來越快才有力道
+const AK = (list, dur) => list.map(([ms, t, e]) => ({ offset: ms / dur, transform: t, ...(e ? { easing: e } : {}) }));
+// 每個動作：D 總長（毫秒），run(工具) 安排手、頭、特效
+const ACT_RUN = {
+  a_pat: { D:1500, run(t){
+    const H = [420, 800], arm = t.arm("R", "palm", 276, 1);
+    arm.animate(AK([[0,"rotate(60deg)",EO],[230,"rotate(-6deg)",EO],[330,"rotate(4deg)",SNAP],[420,"rotate(-28deg)",EO],[470,"rotate(-22deg)",EO],[540,"rotate(-25deg)",EO],[610,"rotate(-25deg)",EO],
+      [710,"rotate(-8deg)",SNAP],[800,"rotate(-28deg)",EO],[850,"rotate(-22deg)",EO],[920,"rotate(-25deg)",EO],[1040,"rotate(-25deg)",IO],[1300,"rotate(62deg)"],[1500,"rotate(62deg)"]], 1500), { duration:1500, fill:"both" });
+    const bounce = h => [[h,"translateY(0) scale(1,1)",EO],[h+40,"translateY(4px) scale(1.16,.8)",EO],[h+150,"translateY(-10px) scale(.93,1.09)",EO],[h+240,"translateY(0) scale(1.04,.96)",EO],[h+320,"translateY(0) scale(1,1)"]];
+    t.head([[0,"translateY(0) scale(1,1)"], ...bounce(H[0]), ...bounce(H[1]), [1500,"translateY(0) scale(1,1)"]]);
+    t.hair(H, 24); t.cheek(["ckL","ckR"], H, 1.3);
+    H.forEach(h => { t.swoosh("M214 4 Q206 52 168 74", "M238 18 Q226 64 186 86", h - 110); t.impact(134, 84, [[96,70,84,62],[92,88,78,88],[172,70,184,62],[176,88,190,88]], h); t.shake(h, 0, 5); t.at(h, () => t.face(6)); });
+    t.boom("拍！", 160, 6, H[0], -10, 200); t.boom("拍拍～", 150, 2, H[1], 8, 500);
+    t.q(".ax-heart").forEach((el, i) => { const x = [92,128,160][i], d = [-14,4,16][i];
+      el.animate([{ opacity:0, transform:`translate(${x}px,78px) scale(.6)` }, { opacity:1, transform:`translate(${x + d * .4}px,56px) scale(1.1)`, offset:.25 }, { opacity:0, transform:`translate(${x + d}px,8px) scale(.9)` }],
+        { duration:800, delay:H[1] + 160 + i * 90, easing:EO, fill:"both" }); });
+  } },
+  a_hit: { D:1300, run(t){
+    const H = 400, arm = t.arm("R", "palm", 346, 150);
+    arm.animate(AK([[0,"rotate(62deg)",EO],[220,"rotate(34deg)",EO],[310,"rotate(44deg)",SNAP],[400,"rotate(-3deg)",EO],[450,"rotate(3deg)",EO],[520,"rotate(0deg)",EO],[620,"rotate(0deg)",IO],[900,"rotate(-80deg)"],[1300,"rotate(-80deg)"]], 1300), { duration:1300, fill:"both" });
+    t.head([[0,"translateX(0) rotate(0deg)"],[H,"translateX(0) rotate(0deg)",EO],[H+60,"translateX(-20px) rotate(-16deg) scale(.96,1.02)",EO],[H+260,"translateX(6px) rotate(7deg)",EO],[H+420,"translateX(-2px) rotate(-3deg)",EO],[H+560,"translateX(0) rotate(0deg)"],[1300,"translateX(0) rotate(0deg)"]]);
+    t.hair([H], 34); t.cheek(["ckR"], [H], 1.6);
+    t.swoosh("M250 60 Q240 110 214 140", "M256 86 Q248 130 226 156", H - 110);
+    t.impact(196, 160, [[214,132,226,122],[222,152,238,150],[214,180,226,190],[188,128,192,114]], H);
+    t.shake(H, -7, 0, 240); t.at(H, () => t.face(3)); t.boom("啪！", 6, 34, H, -12, 600);
+    t.q(".ax-tear")[0].animate([{ opacity:0, transform:"translate(70px,120px) rotate(0deg)" }, { opacity:1, transform:"translate(40px,96px) rotate(-30deg)", offset:.3 }, { opacity:0, transform:"translate(10px,130px) rotate(-60deg)" }], { duration:600, delay:H + 40, easing:EO, fill:"both" });
+  } },
+  a_pound: { D:1800, run(t){
+    const H = 440, arm = t.arm("R", "fist", 178, -72);
+    arm.animate(AK([[0,"rotate(8deg)",EO],[240,"rotate(-36deg)",EO],[350,"rotate(-22deg)",SNAP],[440,"rotate(-74deg)",EO],[500,"rotate(-64deg)",EO],[580,"rotate(-70deg)",EO],[700,"rotate(-70deg)",IO],[1000,"rotate(10deg)"],[1800,"rotate(10deg)"]], 1800), { duration:1800, fill:"both" });
+    t.head([[0,"translateY(0) scale(1,1)"],[H,"translateY(0) scale(1,1)",EO],[H+50,"translateY(6px) scale(1.26,.68)",EO],[H+230,"translateY(6px) scale(1.2,.74)",EO],[H+380,"translateY(-16px) scale(.9,1.12)",EO],[H+520,"translateY(0) scale(1.05,.95)",EO],[H+640,"translateY(0) scale(1,1)"],[1800,"translateY(0) scale(1,1)"]]);
+    t.hair([H], 30);
+    t.swoosh("M70 2 Q90 40 118 58", "M50 14 Q74 50 100 70", H - 110);
+    t.impact(130, 82, [[90,72,76,64],[86,92,70,94],[170,72,184,64],[174,92,190,94]], H, 1.3);
+    t.shake(H, 0, 9, 300); t.at(H, () => t.face(2)); t.boom("咚！", 150, 0, H, -14, 800);
+    t.x("bump").animate([{ opacity:0, transform:"scale(.6)" }, { opacity:1, transform:"scale(1.2)", offset:.4 }, { opacity:1, transform:"scale(1)", offset:.6 }, { opacity:1, transform:"scale(1)" }], { duration:600, delay:H + 120, easing:EO, fill:"both" });
+    t.q(".ax-star").forEach((s, i) => {
+      const pts = Array.from({ length:9 }, (_, k) => { const a = (k / 8 + i / 3) * Math.PI * 2; return { offset:k / 8, transform:`translate(${120 + Math.cos(a) * 52}px,${60 + Math.sin(a) * 12}px) scale(${.8 + Math.sin(a) * .25})`, opacity: k === 0 ? 0 : 1 }; });
+      s.animate(pts, { duration:1000, delay:H + 300, easing:"linear", iterations:2, fill:"backwards" });
+    });
+  } },
+  a_poke: { D:1400, run(t){
+    const H = [440, 720], arm = t.arm("L", "finger", 377, 117), R = "rotate(-15deg)";
+    arm.animate(AK([[0,`${R} translateX(220px)`,EO],[260,`${R} translateX(34px)`,EO],[360,`${R} translateX(48px)`,SNAP],[440,`${R} translateX(-14px)`,EO],[490,`${R} translateX(-12px)`,EO],[540,`${R} translateX(22px)`,EO],[640,`${R} translateX(30px)`,SNAP],[720,`${R} translateX(-14px)`,EO],[770,`${R} translateX(-12px)`,EO],[820,`${R} translateX(18px)`,EO],[920,`${R} translateX(22px)`,IO],[1150,`${R} translateX(230px)`],[1400,`${R} translateX(230px)`]], 1400), { duration:1400, fill:"both" });
+    const tilt = h => [[h,"translateX(0) rotate(0deg) scale(1,1)",EO],[h+40,"translateX(8px) rotate(8deg) scale(.95,1.03)",EO],[h+170,"translateX(-2px) rotate(-2deg)",EO],[h+260,"translateX(0) rotate(0deg) scale(1,1)"]];
+    t.head([[0,"translateX(0) rotate(0deg) scale(1,1)"], ...tilt(H[0]), ...tilt(H[1]), [1400,"translateX(0) rotate(0deg) scale(1,1)"]]);
+    t.hair(H, 18); t.cheek(["ckL"], H, 1.4);
+    H.forEach(h => { t.impact(64, 165, [[50,140,42,128],[44,160,30,158],[50,186,42,198],[78,140,82,126]], h, .8); t.shake(h, 4, 0, 160); t.at(h, () => t.face(4)); });
+    t.boom("戳！", 12, 60, H[0], 10, 200); t.boom("戳戳！", 4, 56, H[1], -8, 500);
+  } },
+  a_pinch: { D:1700, run(t){
+    const H = 380, hold = 1050, R = "rotate(20deg)";
+    [t.arm("R", "pinch", 350, 214), t.arm("L", "pinch", 350, 214)].forEach(a => {
+      a.animate(AK([[0,`${R} translateX(200px)`,EO],[300,`${R} translateX(2px)`,EO],[H,`${R} translateX(0px)`,EO],[H+240,`${R} translateX(16px)`,EO],[H+380,`${R} translateX(13px)`,EO],[H+500,`${R} translateX(17px)`,EO],[hold,`${R} translateX(16px)`,EO],[hold+90,`${R} translateX(40px)`,IO],[1450,`${R} translateX(210px)`],[1700,`${R} translateX(210px)`]], 1700), { duration:1700, fill:"both" });
+      t.at(H, () => { a.querySelector(".open").setAttribute("opacity", 0); a.querySelector(".shut").setAttribute("opacity", 1); });
+      t.at(hold, () => { a.querySelector(".open").setAttribute("opacity", 1); a.querySelector(".shut").setAttribute("opacity", 0); });
+    });
+    t.head([[0,"scale(1,1)"],[H,"scale(1,1)",EO],[H+240,"scale(1.22,.9)",EO],[H+380,"scale(1.18,.92)",EO],[H+500,"scale(1.23,.89)",EO],[hold,"scale(1.22,.9)",EO],[hold+90,"scale(.92,1.08)",EO],[hold+220,"scale(1.05,.96)",EO],[hold+340,"scale(.98,1.02)",EO],[hold+440,"scale(1,1)"],[1700,"scale(1,1)"]]);
+    t.hair([hold], 26); t.cheek(["ckL","ckR"], [H, H + 340], 1.35);
+    t.at(H, () => t.face(5)); t.boom("捏捏～", 84, 4, H + 80, 6, 700);
+    t.impact(130, 128, [], hold + 60, 1.4); t.shake(hold + 60, 0, 4, 200);
+  } }
 };
-const kf = list => list.map(k => ({ offset:k.o, transform:k.t, ...(k.a !== undefined ? { opacity:k.a } : {}), easing:EO }));
 function actPlay(id, caption){
-  const a = ACT[id], P = ACT_FX[id]; if (!a || !P) return Promise.resolve();
+  const A = ACT_RUN[id]; if (!A) return Promise.resolve();
   const old = document.getElementById("actFx"); if (old) old.remove();
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;   // 減少動態：照樣播手和表情，只拿掉畫面震動和甩動殘影
   const fx = document.createElement("div");
   fx.id = "actFx"; fx.setAttribute("role", "status");
-  fx.innerHTML = `<div class="stage"><div class="nuo">${NUO_SVG}</div>${P.hands.map(() => `<div class="hand">${a.e}</div>`).join("")}
-    <div class="boom">${a.s}</div>${["✨","💫","✨","💫"].map(s => `<div class="spark">${s}</div>`).join("")}</div><div class="cap">${esc(caption)}</div>`;
+  fx.innerHTML = `<div class="ax-stage"><div class="ax-world" id="ax-world">
+      <div class="ax-nuo" id="ax-nuo">${AX_NUO}</div>
+      <svg class="ax-fx" viewBox="0 0 260 260" aria-hidden="true"><path class="ax-sw" id="ax-sw1" stroke-width="7"/><path class="ax-sw" id="ax-sw2" stroke-width="4"/>
+        <circle class="ax-ring" id="ax-ring" r="26"/><line class="ax-ray" id="ax-r1"/><line class="ax-ray" id="ax-r2"/><line class="ax-ray" id="ax-r3"/><line class="ax-ray" id="ax-r4"/></svg>
+      <div class="ax-layer" id="ax-R"></div><div class="ax-layer ax-mir" id="ax-L"></div>
+      <div class="ax-boom" id="ax-boom"></div>
+      ${HEART("#f58f8f") + HEART("#f7a8b0") + HEART("#f58f8f")}
+      <svg class="ax-tear" viewBox="0 0 14 20"><path d="M7 1 C9 6 13 9 13 13 C13 16.5 10.3 19 7 19 C3.7 19 1 16.5 1 13 C1 9 5 6 7 1 Z" fill="#9fd3f5" stroke="${AO}" stroke-width="2"/></svg>
+      ${STAR + STAR + STAR}
+    </div></div><div class="ax-cap">${esc(caption)}</div>`;
   document.body.appendChild(fx);
-  const $$ = s => fx.querySelector(s), stage = $$(".stage"), nuo = $$(".nuo"), f0 = $$(".f0"), f1 = $$(".f1");
-  const IN = { duration:180, easing:EO, fill:"both" };
-  fx.animate([{ opacity:0 }, { opacity:1 }], IN);
-  nuo.animate([{ opacity:0, transform:"scale(.95)" }, { opacity:1, transform:"scale(1)" }], { duration:200, easing:EO, fill:"backwards" });
-  const lead = reduce ? 120 : 200, first = lead + P.hit[0], last = lead + P.hit[P.hit.length - 1];
-  const ouch = () => { f0.style.opacity = 0; f1.style.opacity = 1; };
-  const calm = () => { f0.style.opacity = 1; f1.style.opacity = 0; };
-  const timers = [];
-  if (reduce){
-    // 減少動態：不飛手、不晃，只換表情、冒字
-    timers.push(setTimeout(ouch, first), setTimeout(calm, first + 700));
-  } else {
-    fx.querySelectorAll(".hand").forEach((h, i) => h.animate(kf(P.hands[i]), { duration:P.dur, delay:lead, fill:"both" }));
-    nuo.animate(kf(P.head), { duration:P.dur, delay:lead, fill:"none", composite:"replace" });
-    P.hit.forEach(t => timers.push(setTimeout(ouch, lead + t)));
-    timers.push(setTimeout(calm, last + 420));
-    if (P.shake) stage.animate([{ transform:"translateX(0)" }, { transform:"translateX(-6px)" }, { transform:"translateX(5px)" }, { transform:"translateX(-3px)" }, { transform:"translateX(0)" }],
-      { duration:260, delay:first, easing:"linear" });
-    fx.querySelectorAll(".spark").forEach((s, i) => {
-      const ang = (-150 + i * 40) * Math.PI / 180, d = 78;
-      s.animate([{ opacity:0, transform:"translate(0,0) scale(.9)" }, { opacity:1, offset:.25 }, { opacity:0, transform:`translate(${Math.cos(ang) * d}px, ${Math.sin(ang) * d}px) scale(1)` }],
-        { duration:520, delay:first, easing:EO, fill:"both" });
-    });
-  }
-  const boom = $$(".boom");
-  boom.animate([{ opacity:0, transform:`translate(${P.boom[0]}px, ${P.boom[1]}px) scale(.9)` }, { opacity:1, transform:`translate(${P.boom[0]}px, ${P.boom[1]}px) scale(1.12)`, offset:.35 }, { opacity:1, transform:`translate(${P.boom[0]}px, ${P.boom[1]}px) scale(1)` }],
-    { duration:380, delay:first, easing:EO, fill:"both" });
-  $$(".cap").animate([{ opacity:0, transform:"translateY(6px)" }, { opacity:1, transform:"translateY(0)" }], { duration:220, delay:lead + 120, easing:EO, fill:"both" });
+  const timers = [], D = A.D;
+  const x = n => fx.querySelector("#ax-" + n);
+  const t = {
+    x, q: s => [...fx.querySelectorAll(s)],
+    at: (ms, fn) => timers.push(setTimeout(fn, ms)),
+    face: n => fx.querySelectorAll(".ax-face").forEach(g => g.setAttribute("opacity", g.id === "ax-f" + n ? 1 : 0)),
+    arm(side, kind, px, py){
+      const el = document.createElement("div");
+      el.className = "ax-arm"; el.innerHTML = handSVG(kind);
+      el.style.left = (px - 195) + "px"; el.style.top = (py - 35) + "px";
+      x(side).appendChild(el); return el;
+    },
+    head: list => x("nuo").animate(AK(list, D), { duration:D }),
+    hair(hits, amp){
+      const w = (h, f) => [[h + 30 * f, "rotate(0deg)", EO], [h + 90 * f, `rotate(${-amp}deg)`, EO], [h + 200 * f, `rotate(${amp * .6}deg)`, EO], [h + 300 * f, `rotate(${-amp * .25}deg)`, EO], [h + 380 * f, "rotate(0deg)"]];
+      x("hair").animate(AK([[0, "rotate(0deg)"], ...hits.flatMap((h, i) => w(h, Math.min(1, ((hits[i + 1] || 1e9) - h - 10) / 380))), [D, "rotate(0deg)"]], D), { duration:D });
+    },
+    cheek(ids, hits, s){
+      ids.forEach(n => x(n).animate(AK([[0, "scale(1)"], ...hits.flatMap((h, i) => { const f = Math.min(1, ((hits[i + 1] || 1e9) - h - 10) / 320); return [[h, "scale(1)", EO], [h + 80 * f, `scale(${s})`, EO], [h + 320 * f, "scale(1)"]]; }), [D, "scale(1)"]], D), { duration:D }));
+    },
+    boom(text, bx, by, delay, tilt, hold){
+      const b = x("boom");
+      t.at(delay, () => { b.textContent = text; });
+      b.animate([
+        { opacity:0, transform:`translate(${bx}px,${by}px) rotate(${tilt}deg) scale(.6)` },
+        { opacity:1, transform:`translate(${bx}px,${by}px) rotate(${-tilt / 2}deg) scale(1.3)`, offset:.15 },
+        { opacity:1, transform:`translate(${bx}px,${by}px) rotate(0deg) scale(1)`, offset:.3 },
+        { opacity:1, transform:`translate(${bx}px,${by}px) rotate(0deg) scale(1)`, offset:.8 },
+        { opacity:0, transform:`translate(${bx}px,${by - 8}px) rotate(0deg) scale(1)` }
+      ], { duration:hold + 300, delay, easing:EO, fill:"forwards" });
+    },
+    impact(cx, cy, rays, delay, big = 1){
+      const r = x("ring"); r.setAttribute("cx", cx); r.setAttribute("cy", cy);
+      r.animate([{ transform:"scale(.5)", opacity:.95 }, { transform:`scale(${1.7 * big})`, opacity:0 }], { duration:360, delay, easing:EO, fill:"both" });
+      rays.forEach(([x1, y1, x2, y2], i) => {
+        const l = x("r" + (i + 1)); l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+        l.animate([{ transform:"translate(0,0)", opacity:0 }, { opacity:1, offset:.25 }, { transform:`translate(${(x2 - x1) * .6}px,${(y2 - y1) * .6}px)`, opacity:0 }], { duration:340, delay, easing:EO, fill:"both" });
+      });
+    },
+    swoosh(d1, d2, delay){
+      if (calm) return;
+      [["sw1", d1], ["sw2", d2]].forEach(([n, d], i) => {
+        const s = x(n); s.setAttribute("d", d);
+        const len = s.getTotalLength(); s.style.strokeDasharray = len;
+        s.animate([{ strokeDashoffset:len, opacity:0 }, { strokeDashoffset:len * .4, opacity:.95, offset:.5 }, { strokeDashoffset:0, opacity:0 }], { duration:150, delay:delay + i * 15, easing:"linear", fill:"both" });
+      });
+    },
+    shake(delay, dx, dy, dur = 200){
+      if (calm) return;
+      x("world").animate([{ transform:"translate(0,0)" }, { transform:`translate(${dx}px,${dy}px)` }, { transform:`translate(${-dx * .5}px,${-dy * .4}px)` }, { transform:`translate(${dx * .2}px,${dy * .2}px)` }, { transform:"translate(0,0)" }], { duration:dur, delay, easing:EO });
+    }
+  };
+  fx.animate([{ opacity:0 }, { opacity:1 }], { duration:180, easing:EO, fill:"both" });
+  fx.querySelector(".ax-stage").animate([{ opacity:0, transform:"scale(.95)" }, { opacity:1, transform:"scale(1)" }], { duration:220, easing:EO, fill:"backwards" });
+  fx.querySelector(".ax-cap").animate([{ opacity:0, transform:"translateY(8px)" }, { opacity:1, transform:"translateY(0)" }], { duration:260, delay:200, easing:EO, fill:"both" });
+  A.run(t);
   return new Promise(done => {
     let closed = false;
     const close = () => {
@@ -3036,7 +3190,7 @@ function actPlay(id, caption){
       const out = fx.animate([{ opacity:1 }, { opacity:0 }], { duration:200, easing:EO, fill:"forwards" });
       out.onfinish = () => { fx.remove(); done(); };
     };
-    timers.push(setTimeout(close, lead + P.dur + 900));
+    timers.push(setTimeout(close, D + 900));
     fx.addEventListener("click", close);
   });
 }
@@ -3069,7 +3223,7 @@ function actSend(id){
   const k = f.link + id, now = Date.now(), v = ACT[id].v;
   if (actLast[k] && now - actLast[k] < 10000){ showToast(`剛剛${v}過了，等幾秒再${v}`, false); return; }
   actLast[k] = now;
-  $("#chatPanel").hidden = true;
+  $("#chatActs").hidden = true;
   actPlay(id, `你${v}了${f.nick || f.name}一下`);
   chatSend(id, "");
 }
