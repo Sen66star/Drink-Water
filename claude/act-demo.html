@@ -74,7 +74,7 @@ const EO = "cubic-bezier(0.23, 1, 0.32, 1)";    // 停下、彈回
 const IO = "cubic-bezier(0.77, 0, 0.175, 1)";   // 揮進揮出
 const SNAP = "cubic-bezier(0.55, 0, 1, 0.45)";  // 只用在「手往下甩」那一瞬間：越來越快，才有打下去的力道
 const $ = id => document.getElementById(id);
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduce = false;   // 範本給你看完整效果，不管電腦的「減少動態」設定
 const DUR = 1500;
 // 用毫秒寫關鍵影格，轉成 WAAPI 的 offset
 const K = (list, dur = DUR) => list.map(([ms, t, e]) => ({ offset: ms / dur, transform: t, ...(e ? { easing: e } : {}) }));
