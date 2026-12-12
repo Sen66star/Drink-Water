@@ -452,6 +452,14 @@ input[type="time"][hidden]{display:none}
 .tbub{max-width:72%;padding:8px 12px;border-radius:16px 16px 16px 4px;background:#f3ece4;color:var(--f-ink);font-size:15px;line-height:1.45;white-space:pre-wrap;word-break:break-word;text-align:left}
 .chat .m.mine .tbub{background:#d9f0dc;border-radius:16px 16px 4px 16px}
 .tbub.big{max-width:none;font-size:18px;padding:14px 18px;border-radius:18px;margin:0 auto 6px;max-height:50vh;overflow:auto}
+/* 已讀、收回 */
+.cthread .m .t.rd{text-align:right;line-height:1.25}
+.cthread .m.mine[data-sid]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.cthread .m.pressing>:first-child{transform:scale(.96);transition:transform .15s cubic-bezier(.23,1,.32,1)}
+#unsendSheet{position:fixed;inset:0;z-index:55;background:rgba(40,25,15,.25);display:flex;align-items:flex-end;justify-content:center;opacity:0}
+#unsendSheet .box{width:min(92vw,420px);margin-bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;gap:8px}
+#unsendSheet button{font:inherit;font-size:17px;border:0;border-radius:16px;padding:15px;background:#fffaf3;color:#5a3a2a}
+#unsendSheet .go{color:#d9433a;font-weight:800}
 /* 拍打動作：輸入列小手按鈕、動作列、聊天訊息、全螢幕動畫 */
 .cact{flex:none;border:0;background:#fff;border-radius:50%;width:42px;height:42px;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px #3b2a1e14}
 .cact.on,.cemo.on{background:#fde6d3}
@@ -2003,7 +2011,7 @@ function closeChat(){ $("#chatPage").classList.remove("open"); clearInterval(cha
 function chatMarkSeen(){
   const last = Math.max(0, ...((fam && fam.stickers) || []).filter(x => !x.mine).map(x => x.at));
   try{ localStorage.setItem(chatSeenKey, String(last)); localStorage.setItem("hoshuila-stk-seen", String(last)); }catch(e){}
-  chatDot();
+  chatDot(); chatSendRead();
 }
 function chatDot(){
   let seen = 0; try{ seen = Number(localStorage.getItem(chatSeenKey)) || 0; }catch(e){}
@@ -2028,18 +2036,19 @@ function chatRender(force){
     return `<button data-cp="${x.link}" class="${x.link === chatSel ? "on" : ""}">${esc(x.nick || x.name)}${un ? '<i class="udot"></i>' : ""}</button>`;
   }).join("") : `<div class="cone">和 ${esc(f.nick || f.name)} 的聊天</div>`;
   const chat = all.filter(x => x.link === f.link).slice(0, 80).reverse();
-  const key = chat.map(x => x.at + x.sticker + (x.pending ? "p" : "")).join("|") + chatSel;
+  const key = chat.map(x => x.at + x.sticker + (x.pending ? "p" : "")).join("|") + chatSel + "|" + (f.readAt || 0);
   if (key !== chatLastKey){
     chatLastKey = key;
     let lastDay = "";
     box.innerHTML = chat.length ? chat.map(x => {
       const d = new Date(x.at), dk = dayKey(d), sep = dk !== lastDay ? `<div class="cday">${dk === dayKey() ? "今天" : `${d.getMonth() + 1}/${d.getDate()}`}</div>` : "";
       lastDay = dk;
-      return sep + `<div class="m${x.mine ? " mine" : ""}">${x.sticker === "txt" ? `<div class="tbub">${esc(x.text)}</div>` : ACT[x.sticker] ? actHTML(x, f.nick || f.name) : stkHTML(x.sticker, x.text)}<small class="t">${tLabel(d.toTimeString().slice(0, 5))}</small></div>`;
+      const read = x.mine && !x.pending && x.at <= (f.readAt || 0);
+      return sep + `<div class="m${x.mine ? " mine" : ""}"${x.mine && x.id && !x.pending ? ` data-sid="${x.id}"` : ""}>${x.sticker === "txt" ? `<div class="tbub">${esc(x.text)}</div>` : ACT[x.sticker] ? actHTML(x, f.nick || f.name) : stkHTML(x.sticker, x.text)}<small class="t${read ? " rd" : ""}">${read ? "已讀<br>" : ""}${tLabel(d.toTimeString().slice(0, 5))}</small></div>`;
     }).join("") : `<div class="cempty">還沒有訊息，傳句話或貼圖跟${esc(f.nick || f.name)}打聲招呼吧！</div>`;
     requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
   }
-  document.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => { chatSel = b.dataset.cp; chatLastKey = ""; $("#chatPanel").hidden = true; chatRender(true); });
+  document.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => { chatSel = b.dataset.cp; chatLastKey = ""; $("#chatPanel").hidden = true; chatRender(true); chatSendRead(); });
 }
 function chatPanelRender(){
   const pn = $("#chatPanel");
@@ -2058,6 +2067,55 @@ function chatPanelRender(){
     pn.hidden = true;
     chatSend(id, text);
   });
+}
+/* ---------- 已讀、收回 ---------- */
+// 已讀：聊天室開著、正在看這位家人時，把讀到的最後一則告訴伺服器
+const chatReadSent = {};
+function chatSendRead(){
+  if (!$("#chatPage").classList.contains("open") || document.hidden || !chatSel) return;
+  const last = Math.max(0, ...((fam && fam.stickers) || []).filter(x => x.link === chatSel && !x.mine).map(x => x.at));
+  if (!last || last <= (chatReadSent[chatSel] || 0)) return;
+  chatReadSent[chatSel] = last;
+  api("/family/read", { id: deviceId(), link: chatSel, at: last }).catch(() => { chatReadSent[chatSel] = 0; });
+}
+// 收回：長按自己的訊息
+function unsendAsk(sid){
+  const x = ((fam && fam.stickers) || []).find(m => String(m.id) === String(sid) && m.mine); if (!x) return;
+  const old = document.getElementById("unsendSheet"); if (old) old.remove();
+  const sh = document.createElement("div");
+  sh.id = "unsendSheet";
+  sh.innerHTML = `<div class="box"><button class="go">收回${x.sticker === "txt" ? "訊息" : ACT[x.sticker] ? "動作" : "貼圖"}</button><button class="no">取消</button></div>`;
+  document.body.appendChild(sh);
+  const EOs = "cubic-bezier(0.23, 1, 0.32, 1)";
+  sh.animate([{ opacity:0 }, { opacity:1 }], { duration:180, easing:EOs, fill:"forwards" });
+  sh.querySelector(".box").animate([{ transform:"translateY(24px)" }, { transform:"translateY(0)" }], { duration:240, easing:EOs });
+  const close = () => { const a = sh.animate([{ opacity:1 }, { opacity:0 }], { duration:160, easing:EOs, fill:"forwards" }); a.onfinish = () => sh.remove(); };
+  sh.onclick = e => { if (e.target === sh) close(); };
+  sh.querySelector(".no").onclick = close;
+  sh.querySelector(".go").onclick = () => { close(); unsend(x); };
+}
+async function unsend(x){
+  fam.stickers = fam.stickers.filter(m => m !== x); chatLastKey = ""; chatRender(true);
+  try{ await api("/family/unsend", { id: deviceId(), link: x.link, sid: x.id }); famLoad().then(() => chatRender()); }
+  catch(e){
+    fam.stickers = [...fam.stickers, x].sort((a, b) => b.at - a.at); chatLastKey = ""; chatRender(true);
+    const why = String(e.message || "");
+    showToast(e instanceof TypeError ? "沒收回，網路好像怪怪的，再試一次" : why.includes("not found") ? "伺服器還沒更新，暫時不能收回" : `沒收回：${why}`, false);
+  }
+}
+{
+  const box = $("#chatThread");
+  let timer = 0, sx = 0, sy = 0, el = null;
+  const stop = () => { clearTimeout(timer); if (el) el.classList.remove("pressing"); el = null; };
+  box.addEventListener("touchstart", e => {
+    const m = e.target.closest(".m.mine[data-sid]"); if (!m) return;
+    stop(); el = m; sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+    m.classList.add("pressing");
+    timer = setTimeout(() => { const sid = m.dataset.sid; stop(); if (navigator.vibrate) navigator.vibrate(10); unsendAsk(sid); }, 500);
+  }, { passive:true });
+  box.addEventListener("touchmove", e => { if (el && Math.hypot(e.touches[0].clientX - sx, e.touches[0].clientY - sy) > 10) stop(); }, { passive:true });
+  box.addEventListener("touchend", stop); box.addEventListener("touchcancel", stop);
+  box.addEventListener("contextmenu", e => { const m = e.target.closest(".m.mine[data-sid]"); if (m){ e.preventDefault(); unsendAsk(m.dataset.sid); } });   // 電腦上按右鍵
 }
 // 先顯示在聊天裡，背景再送出；失敗才收回來
 async function chatSend(sticker, text){

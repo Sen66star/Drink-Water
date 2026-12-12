@@ -259,6 +259,9 @@ async function ensureTable(env) {
   // 數據概覽：指派任務實際完成的時間、每天喝水次數和時間
   try { await env.DB.prepare("ALTER TABLE donelog ADD COLUMN at TEXT NOT NULL DEFAULT '{}'").run(); } catch (e) {}
   try { await env.DB.prepare("ALTER TABLE stickers ADD COLUMN text TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}   // 舉牌子貼圖的字
+  // 聊天已讀：各自讀到哪一則（訊息時間）
+  try { await env.DB.prepare("ALTER TABLE links ADD COLUMN read_a INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE links ADD COLUMN read_b INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
   // 手機裡才有的資料（圖鑑、種子袋、盆栽進度、開花次數、首頁夥伴）的備份，用還原碼可以拿回來
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS backup (id TEXT PRIMARY KEY, data TEXT NOT NULL, updated INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS daylog (uid TEXT NOT NULL, day TEXT NOT NULL, water INTEGER NOT NULL, goal INTEGER NOT NULL, times TEXT NOT NULL, PRIMARY KEY (uid, day))").run();
@@ -657,6 +660,8 @@ async function familyApi(action, b, env, h) {
         water: manage ? waterOf(row, waterBy[other]) : null,
         today: row ? localNow(row.tz).day : null,
         pokeWait: Math.max(0, Math.ceil((lastPoke + 3600000 - now) / 1000)),
+        readAt: (l.a === me ? l.read_b : l.read_a) || 0,   // 對方讀到我哪一則
+
         assigned: manage ? (fam.byFrom[me] || []).filter(a => a.link === l.id).map(a => {
           const log = { ...(logBy[a.id] || {}) }, at = { ...(atBy[a.id] || {}) };
           if (row) { const d = localNow(row.tz).day; log[d] = doneToday(row, a.id, d); at[d] = { ...(at[d] || {}), ...atToday(row, a.id, d) }; }
@@ -669,7 +674,7 @@ async function familyApi(action, b, env, h) {
     // 最近 30 天、每位家人最多 20 則貼圖
     const linkIds = mineLinks.map(l => l.id);
     const stk = linkIds.length ? (await env.DB.prepare(`SELECT * FROM stickers WHERE link IN (${linkIds.map(() => "?").join(",")}) AND at > ? ORDER BY at DESC LIMIT 300`).bind(...linkIds, now - 30 * 86400000).all()).results || [] : [];
-    const stickers = stk.map(x => ({ link: x.link, mine: x.from_id === me, sticker: x.sticker, text: x.text || "", at: x.at }));
+    const stickers = stk.map(x => ({ id: x.id, link: x.link, mine: x.from_id === me, sticker: x.sticker, text: x.text || "", at: x.at }));
     return json({ me: { name: user.name, summary: user.summary }, family, forMe, stickers, now }, 200, h);
   }
 
@@ -817,6 +822,21 @@ async function familyApi(action, b, env, h) {
     const who = myNickFor(l, to) || user.name;
     const short = Array.from(st.replace(/\s+/g, " ")).slice(0, 80).join("") + (Array.from(st).length > 80 ? "…" : "");
     if (row && !isAct) await sendPush(JSON.parse(row.sub), { title: isTxt ? `${who}：${short}` : `${who}傳了貼圖：${st}`, body: "", tag: "sticker" }, env).catch(() => {});
+    return json({ ok: true }, 200, h);
+  }
+
+  // 已讀：記下我讀到這位家人的哪一則
+  if (action === "read") {
+    if (!l) return json({ error: "找不到這位家人" }, 404, h);
+    const col = l.a === me ? "read_a" : "read_b", at = Math.min(Number(b.at) || 0, now);
+    await env.DB.prepare(`UPDATE links SET ${col} = MAX(${col}, ?) WHERE id = ?`).bind(at, l.id).run();
+    return json({ ok: true }, 200, h);
+  }
+
+  // 收回：只能收回自己傳的，整則刪掉（對方那邊也跟著消失）
+  if (action === "unsend") {
+    if (!l) return json({ error: "找不到這位家人" }, 404, h);
+    await env.DB.prepare("DELETE FROM stickers WHERE id = ? AND link = ? AND from_id = ?").bind(Number(b.sid) || 0, l.id, me).run();
     return json({ ok: true }, 200, h);
   }
 
