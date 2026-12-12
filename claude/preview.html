@@ -2132,7 +2132,9 @@ const fmtSec = s => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart
 const voiceMetaOf = x => { try{ return JSON.parse(x.text || "{}"); }catch(e){ return {}; } };
 function voiceHTML(x){
   const m = voiceMetaOf(x), key = x.id || x.localKey || "";
-  const tr = typeof m.t === "string" ? `<div class="vtxt">${esc(m.t)}</div>`
+  // 轉好的字在伺服器上是繁體；選簡體的手機在這裡直接轉，不靠畫面自動轉換（簡體轉換檔還沒載入時，載好再重畫）
+  if (typeof m.t === "string" && zhIsHans() && !zhConv) zhLoad().then(() => { chatLastKey = ""; chatRender(true); }).catch(() => {});
+  const tr = typeof m.t === "string" ? `<div class="vtxt">${esc(zhS(m.t))}</div>`
     : x.id && !x.pending ? `<button class="vto" data-vt="${x.id}">轉文字</button>` : "";
   return `<div class="vbub" data-v="${key}"><button class="vplay" aria-label="播放語音">▶</button><span class="vbar"><i></i></span><span class="vdur">${fmtSec(m.d || 0)}</span></div>${tr}`;
 }
@@ -2316,7 +2318,7 @@ function rqText(m){
   if (m.sticker === "txt") return m.text;
   if (ACT[m.sticker]) return `${ACT[m.sticker].v}了一下`;
   if (m.sticker === "sos") return "🆘 緊急求救";
-  if (m.sticker === "voice"){ const v = voiceMetaOf(m); return `🎤 語音 ${fmtSec(v.d || 0)}${v.t ? "：" + v.t : ""}`; }
+  if (m.sticker === "voice"){ const v = voiceMetaOf(m); return `🎤 語音 ${fmtSec(v.d || 0)}${v.t ? "：" + zhS(v.t) : ""}`; }
   return SIGNS.includes(m.sticker) && m.text ? `舉牌：「${m.text}」` : `[貼圖] ${stkLabel(m.sticker, m.text)}`;
 }
 const rqWho = (m, f) => !m ? "" : m.mine ? "你" : (f.nick || f.name);
