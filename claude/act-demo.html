@@ -3,182 +3,254 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>拍一下 動畫範本</title>
+<title>拍打動作 動畫範本</title>
 <style>
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fdf6ee;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:#5a3a2a;-webkit-tap-highlight-color:transparent}
 h1{font-size:18px;margin:0 0 6px}
-p{margin:0 0 18px;font-size:14px;color:#9a7a62}
+p{margin:0 0 16px;font-size:14px;color:#9a7a62}
 .stage{position:relative;width:260px;height:260px;overflow:hidden;border-radius:28px;background:#f6e7d6}
 .world{position:absolute;inset:0}
+.layer{position:absolute;inset:0}
+.mir{transform:scaleX(-1)}
 .nuo{position:absolute;left:30px;top:40px;width:200px;height:200px;transform-origin:50% 89%}
 .nuo svg{width:100%;height:100%;display:block;overflow:visible}
 .f1{opacity:0}
 #hair{transform-box:view-box;transform-origin:100px 47px}
-#cheeks ellipse{transform-box:fill-box;transform-origin:center}
-.arm{position:absolute;width:210px;height:70px;left:81px;top:-34px;transform-origin:195px 35px;transform:rotate(60deg)}
+#bump{opacity:0;transform-box:fill-box;transform-origin:50% 100%}
+.ck{transform-box:fill-box;transform-origin:center}
+.arm{position:absolute;width:210px;height:70px;opacity:0}
 .arm svg{width:100%;height:100%;display:block;overflow:visible}
 .fx{position:absolute;inset:0;width:260px;height:260px;overflow:visible;pointer-events:none}
-.swoosh{fill:none;stroke:#fffaf3;stroke-width:7;stroke-linecap:round;opacity:0}
-.swoosh.b{stroke-width:4}
+.swoosh{fill:none;stroke:#fffaf3;stroke-linecap:round;opacity:0}
 .ring{fill:none;stroke:#fffaf3;stroke-width:5;opacity:0;transform-box:fill-box;transform-origin:center}
 .ray{stroke:#5b3a2c;stroke-width:5;stroke-linecap:round;opacity:0}
-.heart{position:absolute;left:0;top:0;width:24px;height:22px;opacity:0}
-.boom{position:absolute;left:150px;top:2px;font-size:30px;font-weight:900;color:#e2553f;white-space:nowrap;opacity:0;transform-origin:20% 80%;
+.heart,.tear,.star{position:absolute;left:0;top:0;opacity:0}
+.heart{width:24px;height:22px}.tear{width:14px;height:20px}.star{width:20px;height:20px}
+.boom{position:absolute;left:0;top:0;font-size:30px;font-weight:900;color:#e2553f;white-space:nowrap;opacity:0;
   text-shadow:2px 2px 0 #fff,-2px 2px 0 #fff,2px -2px 0 #fff,-2px -2px 0 #fff,0 4px 8px rgba(90,40,20,.2)}
-.cap{margin-top:16px;background:#fffaf3;padding:10px 18px;border-radius:999px;box-shadow:0 6px 18px rgba(90,58,42,.15);font-size:17px;opacity:0}
-button{margin-top:22px;font:inherit;font-size:16px;color:#fff;background:#e07b4f;border:0;border-radius:999px;padding:11px 28px;transition:transform .12s cubic-bezier(.23,1,.32,1)}
-button:active{transform:scale(.96)}
+.cap{margin-top:14px;background:#fffaf3;padding:10px 18px;border-radius:999px;box-shadow:0 6px 18px rgba(90,58,42,.15);font-size:17px;opacity:0}
+.tabs{display:flex;gap:6px;margin-top:20px}
+.tabs button{font:inherit;font-size:15px;color:#7a5440;background:#fff7ef;border:1.5px solid #f0dfcc;border-radius:999px;padding:8px 13px;transition:transform .12s cubic-bezier(.23,1,.32,1)}
+.tabs button.on{background:#e07b4f;border-color:#e07b4f;color:#fff}
+.tabs button:active,#again:active{transform:scale(.96)}
+#again{margin-top:14px;font:inherit;font-size:15px;color:#e07b4f;background:none;border:1.5px solid #e07b4f;border-radius:999px;padding:8px 24px;transition:transform .12s cubic-bezier(.23,1,.32,1)}
 </style>
 </head>
 <body>
-<h1>🫳 拍一下（範本）</h1>
-<p>按下面的按鈕可以重播</p>
+<h1>拍打動作（範本）</h1>
+<p>按下面的動作切換，每按一次就播一次</p>
 <div class="stage"><div class="world" id="world">
   <div class="nuo" id="nuo"><svg viewBox="0 0 200 200" aria-hidden="true">
     <path id="hair" d="M100 47 C97 30 104 17 119 18 C112 22 108 30 111 38" fill="none" stroke="#5b3a2c" stroke-width="6" stroke-linecap="round"/>
+    <circle id="bump" cx="128" cy="52" r="12" fill="#ffe9de" stroke="#5b3a2c" stroke-width="5"/>
     <path d="M30 158 C22 108 46 48 100 46 C154 48 178 108 170 158 C168 171 158 178 145 178 L55 178 C42 178 32 171 30 158 Z" fill="#fff5ec" stroke="#5b3a2c" stroke-width="6" stroke-linejoin="round"/>
-    <g id="cheeks"><ellipse cx="60" cy="132" rx="15" ry="9" fill="#f6b1ac" opacity=".85"/><ellipse cx="140" cy="132" rx="15" ry="9" fill="#f6b1ac" opacity=".85"/></g>
-    <g class="f0" id="f0" fill="none" stroke="#5b3a2c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse class="ck" id="ckL" cx="60" cy="132" rx="15" ry="9" fill="#f6b1ac" opacity=".85"/><ellipse class="ck" id="ckR" cx="140" cy="132" rx="15" ry="9" fill="#f6b1ac" opacity=".85"/>
+    <g id="f0" fill="none" stroke="#5b3a2c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
       <path d="M64 114 q11 -12 22 0"/><path d="M114 114 q11 -12 22 0"/><path d="M88 128 q12 16 24 0 z" fill="#e9827a"/></g>
     <g class="f1" id="f1" fill="none" stroke="#5b3a2c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
       <path d="M62 104 l20 9 l-20 9"/><path d="M138 104 l-20 9 l20 9"/><path d="M89 132 q11 12 22 0" fill="#e9827a"/></g>
   </svg></div>
-  <!-- 甩動殘影、衝擊波 -->
   <svg class="fx" viewBox="0 0 260 260" aria-hidden="true">
-    <path class="swoosh" id="sw1" d="M214 4 Q206 52 168 74"/>
-    <path class="swoosh b" id="sw2" d="M238 18 Q226 64 186 86"/>
-    <circle class="ring" id="ring" cx="134" cy="84" r="26"/>
-    <g id="rays">
-      <line class="ray" x1="96" y1="70" x2="84" y2="62"/><line class="ray" x1="92" y1="88" x2="78" y2="88"/>
-      <line class="ray" x1="172" y1="70" x2="184" y2="62"/><line class="ray" x1="176" y1="88" x2="190" y2="88"/>
-    </g>
+    <path class="swoosh" id="sw1" stroke-width="7"/><path class="swoosh" id="sw2" stroke-width="4"/>
+    <circle class="ring" id="ring" r="26"/>
+    <line class="ray" id="r1"/><line class="ray" id="r2"/><line class="ray" id="r3"/><line class="ray" id="r4"/>
   </svg>
-  <!-- 手臂：右邊是肩膀（旋轉軸，在畫面外），左邊是圓圓的小手 -->
-  <div class="arm" id="arm"><svg viewBox="0 0 210 70" aria-hidden="true"><g stroke-linecap="round">
-    <path d="M66 35 L215 35" stroke="#5b3a2c" stroke-width="34"/>
-    <ellipse cx="54" cy="36" rx="25" ry="22" fill="#5b3a2c"/>
-    <path d="M66 35 L215 35" stroke="#fff5ec" stroke-width="22"/>
-    <path d="M62 44 L62 61" stroke="#5b3a2c" stroke-width="23"/><path d="M62 44 L62 61" stroke="#fff5ec" stroke-width="11"/>
-    <path d="M50 30 L28 14" stroke="#5b3a2c" stroke-width="23"/><path d="M50 30 L28 14" stroke="#fff5ec" stroke-width="11"/>
-    <path d="M48 34 L20 27" stroke="#5b3a2c" stroke-width="23"/><path d="M48 34 L20 27" stroke="#fff5ec" stroke-width="11"/>
-    <path d="M48 38 L21 43" stroke="#5b3a2c" stroke-width="23"/><path d="M48 38 L21 43" stroke="#fff5ec" stroke-width="11"/>
-    <path d="M50 42 L30 56" stroke="#5b3a2c" stroke-width="23"/><path d="M50 42 L30 56" stroke="#fff5ec" stroke-width="11"/>
-    <ellipse cx="54" cy="36" rx="19.5" ry="16.5" fill="#fff5ec"/>
-    <ellipse cx="56" cy="39" rx="8" ry="5" fill="#f6b1ac" opacity=".75"/>
-  </g></svg></div>
-  <div class="boom" id="boom">拍！</div>
+  <div class="layer" id="armR"></div>
+  <div class="layer mir" id="armL"></div>
+  <div class="boom" id="boom"></div>
   <svg class="heart" viewBox="0 0 24 22"><path d="M12 21 C4 15 1 11 1 7 C1 3.5 3.8 1 7 1 C9.2 1 11 2.3 12 4 C13 2.3 14.8 1 17 1 C20.2 1 23 3.5 23 7 C23 11 20 15 12 21 Z" fill="#f58f8f" stroke="#5b3a2c" stroke-width="2"/></svg>
   <svg class="heart" viewBox="0 0 24 22"><path d="M12 21 C4 15 1 11 1 7 C1 3.5 3.8 1 7 1 C9.2 1 11 2.3 12 4 C13 2.3 14.8 1 17 1 C20.2 1 23 3.5 23 7 C23 11 20 15 12 21 Z" fill="#f7a8b0" stroke="#5b3a2c" stroke-width="2"/></svg>
   <svg class="heart" viewBox="0 0 24 22"><path d="M12 21 C4 15 1 11 1 7 C1 3.5 3.8 1 7 1 C9.2 1 11 2.3 12 4 C13 2.3 14.8 1 17 1 C20.2 1 23 3.5 23 7 C23 11 20 15 12 21 Z" fill="#f58f8f" stroke="#5b3a2c" stroke-width="2"/></svg>
+  <svg class="tear" viewBox="0 0 14 20"><path d="M7 1 C9 6 13 9 13 13 C13 16.5 10.3 19 7 19 C3.7 19 1 16.5 1 13 C1 9 5 6 7 1 Z" fill="#9fd3f5" stroke="#5b3a2c" stroke-width="2"/></svg>
+  <svg class="star" viewBox="0 0 20 20"><path d="M10 1 L12.6 7.4 L19 10 L12.6 12.6 L10 19 L7.4 12.6 L1 10 L7.4 7.4 Z" fill="#ffd45c" stroke="#5b3a2c" stroke-width="1.8" stroke-linejoin="round"/></svg>
+  <svg class="star" viewBox="0 0 20 20"><path d="M10 1 L12.6 7.4 L19 10 L12.6 12.6 L10 19 L7.4 12.6 L1 10 L7.4 7.4 Z" fill="#ffd45c" stroke="#5b3a2c" stroke-width="1.8" stroke-linejoin="round"/></svg>
+  <svg class="star" viewBox="0 0 20 20"><path d="M10 1 L12.6 7.4 L19 10 L12.6 12.6 L10 19 L7.4 12.6 L1 10 L7.4 7.4 Z" fill="#ffd45c" stroke="#5b3a2c" stroke-width="1.8" stroke-linejoin="round"/></svg>
 </div></div>
-<div class="cap" id="cap">媽媽拍了你一下</div>
+<div class="cap" id="cap"></div>
+<div class="tabs" id="tabs">
+  <button data-a="pat" class="on">拍一下</button><button data-a="slap">打一下</button><button data-a="pound">捶一下</button><button data-a="poke">戳一下</button><button data-a="pinch">捏一下</button>
+</div>
 <button id="again">再播一次</button>
 <script>
 const EO = "cubic-bezier(0.23, 1, 0.32, 1)";    // 停下、彈回
 const IO = "cubic-bezier(0.77, 0, 0.175, 1)";   // 揮進揮出
-const SNAP = "cubic-bezier(0.55, 0, 1, 0.45)";  // 只用在「手往下甩」那一瞬間：越來越快，才有打下去的力道
+const SNAP = "cubic-bezier(0.55, 0, 1, 0.45)";  // 只用在「手打下去」那一瞬間：越來越快才有力道
 const $ = id => document.getElementById(id);
-const reduce = false;   // 範本給你看完整效果，不管電腦的「減少動態」設定
-const DUR = 1500;
-// 用毫秒寫關鍵影格，轉成 WAAPI 的 offset
-const K = (list, dur = DUR) => list.map(([ms, t, e]) => ({ offset: ms / dur, transform: t, ...(e ? { easing: e } : {}) }));
+const $$ = s => [...document.querySelectorAll(s)];
+
+/* ---------- 手：右邊是肩膀（旋轉軸），左邊是手 ---------- */
+const O = "#5b3a2c", F = "#fff5ec";
+const cap = (x1, y1, x2, y2) => `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${O}" stroke-width="23"/><path d="M${x1} ${y1} L${x2} ${y2}" stroke="${F}" stroke-width="11"/>`;
+function handSVG(kind){
+  let palm = [54, 36, 25, 22], fingers = "", top = "";
+  if (kind === "palm") fingers = cap(62,44,62,61) + cap(50,30,28,14) + cap(48,34,20,27) + cap(48,38,21,43) + cap(50,42,30,56);
+  if (kind === "finger"){   // 伸出食指，其他手指握起來
+    fingers = cap(58,26,48,22) + cap(48,35,14,35);
+    top = `<path d="M40 44 q5 6 12 4" fill="none" stroke="${O}" stroke-width="4" stroke-linecap="round"/><path d="M50 50 q5 5 12 3" fill="none" stroke="${O}" stroke-width="4" stroke-linecap="round"/>`;
+  }
+  if (kind === "fist"){     // 拳頭：圓圓的，左邊三條指節線、大拇指橫在前面
+    palm = [48, 36, 28, 25];
+    top = `<g fill="none" stroke="${O}" stroke-width="4.5" stroke-linecap="round"><path d="M22 26 L32 28"/><path d="M21 36 L32 36"/><path d="M23 46 L32 44"/><path d="M34 50 q12 -8 26 -3"/></g>`;
+  }
+  if (kind === "pinch"){    // 捏：食指和大拇指，張開／捏緊兩種，打到時切換
+    fingers = `<g class="open">${cap(48,30,24,18) + cap(50,42,26,54)}</g><g class="shut" opacity="0">${cap(48,32,20,32) + cap(48,40,20,39)}</g>`;
+  }
+  const [cx, cy, rx, ry] = palm;
+  return `<svg viewBox="0 0 210 70" aria-hidden="true"><g stroke-linecap="round">
+    <path d="M66 35 L215 35" stroke="${O}" stroke-width="34"/>
+    <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${O}"/>
+    <path d="M66 35 L215 35" stroke="${F}" stroke-width="22"/>
+    ${fingers}
+    <ellipse cx="${cx}" cy="${cy}" rx="${rx - 5.5}" ry="${ry - 5.5}" fill="${F}"/>
+    ${kind === "fist" ? "" : `<ellipse cx="56" cy="39" rx="8" ry="5" fill="#f6b1ac" opacity=".75"/>`}${top}</g></svg>`;
+}
+// 放一隻手臂：肩膀放在 (px, py)
+function makeArm(layer, kind, px, py){
+  const el = document.createElement("div");
+  el.className = "arm"; el.innerHTML = handSVG(kind);
+  el.style.left = (px - 195) + "px"; el.style.top = (py - 35) + "px"; el.style.transformOrigin = "195px 35px";
+  $(layer).appendChild(el); return el;
+}
+
+/* ---------- 小工具 ---------- */
 let timers = [];
 const at = (ms, fn) => timers.push(setTimeout(fn, ms));
-
-function play(){
-  timers.forEach(clearTimeout); timers = [];
-  document.getAnimations().forEach(a => a.cancel());
-  $("f0").style.opacity = 1; $("f1").style.opacity = 0;
-  const HIT = [420, 800];
-  $("cap").animate([{ opacity:0, transform:"translateY(8px)" }, { opacity:1, transform:"translateY(0)" }], { duration:260, delay:200, easing:EO, fill:"both" });
-
-  if (reduce){   // 減少動態：只換表情、冒字
-    at(HIT[0], () => { $("f0").style.opacity = 0; $("f1").style.opacity = 1; });
-    at(HIT[1] + 400, () => { $("f0").style.opacity = 1; $("f1").style.opacity = 0; });
-    $("boom").animate([{ opacity:0 }, { opacity:1, offset:.2 }, { opacity:1, offset:.8 }, { opacity:0 }], { duration:1000, delay:HIT[0], fill:"both" });
-    return;
-  }
-
-  // 手臂：伸進來 → 往後蓄力 → 用力甩下（越來越快）→ 撞到頭小反彈 → 再抬起來拍第二下 → 揮走
-  $("arm").animate(K([
-    [0,    "rotate(60deg)",  EO],
-    [230,  "rotate(-6deg)",  EO],
-    [330,  "rotate(4deg)",   SNAP],    // 蓄力：往後抬
-    [420,  "rotate(-28deg)", EO],      // 打到
-    [470,  "rotate(-22deg)", EO],
-    [540,  "rotate(-25deg)", EO],
-    [610,  "rotate(-25deg)", EO],
-    [710,  "rotate(-8deg)",  SNAP],
-    [800,  "rotate(-28deg)", EO],
-    [850,  "rotate(-22deg)", EO],
-    [920,  "rotate(-25deg)", EO],
-    [1040, "rotate(-25deg)", IO],
-    [1300, "rotate(62deg)"],
-    [DUR,  "rotate(62deg)"]
-  ]), { duration:DUR, fill:"both" });
-
-  // 糯糯：被壓扁 → 彈起來（跳一下、拉長）→ 落回來
-  const bounce = h => [
-    [h,       "translateY(0) scale(1,1)",          EO],
-    [h + 40,  "translateY(4px) scale(1.16,.8)",    EO],
-    [h + 150, "translateY(-10px) scale(.93,1.09)", EO],
-    [h + 240, "translateY(0) scale(1.04,.96)",     EO],
-    [h + 320, "translateY(0) scale(1,1)"]
-  ];
-  $("nuo").animate(K([[0, "translateY(0) scale(1,1)"], ...bounce(HIT[0]), ...bounce(HIT[1]), [DUR, "translateY(0) scale(1,1)"]]), { duration:DUR });
-
-  // 呆毛：比頭慢一拍甩動（跟隨動作）
-  const wig = h => [[h + 30, "rotate(0deg)", EO], [h + 90, "rotate(-24deg)", EO], [h + 200, "rotate(14deg)", EO], [h + 300, "rotate(-6deg)", EO], [h + 380, "rotate(0deg)"]];
-  $("hair").animate(K([[0, "rotate(0deg)"], ...wig(HIT[0]), ...wig(HIT[1]), [DUR, "rotate(0deg)"]]), { duration:DUR });
-
-  // 臉頰在打到時紅一下
-  document.querySelectorAll("#cheeks ellipse").forEach(c => c.animate(K([[0,"scale(1)"],
-    [HIT[0], "scale(1)", EO], [HIT[0] + 80, "scale(1.3)", EO], [HIT[0] + 300, "scale(1)"],
-    [HIT[1], "scale(1)", EO], [HIT[1] + 80, "scale(1.3)", EO], [HIT[1] + 500, "scale(1.12)"], [DUR, "scale(1)"]]), { duration:DUR }));
-
-  HIT.forEach((h, n) => {
-    // 甩動殘影：手甩下去時劃過的白線
-    [$("sw1"), $("sw2")].forEach((s, i) => {
-      const len = s.getTotalLength();
-      s.style.strokeDasharray = len;
-      s.animate([{ strokeDashoffset:len, opacity:0 }, { strokeDashoffset:len * .4, opacity:.95, offset:.5 }, { strokeDashoffset:0, opacity:0 }],
-        { duration:150, delay:h - 110 + i * 15, easing:"linear", fill:"both" });
-    });
-    // 衝擊波與四條小短線
-    $("ring").animate([{ transform:"scale(.5)", opacity:.95 }, { transform:"scale(1.7)", opacity:0 }], { duration:360, delay:h, easing:EO, fill:"both" });
-    document.querySelectorAll(".ray").forEach((r, i) => {
-      const dx = i < 2 ? -8 : 8;
-      r.animate([{ transform:"translate(0,0)", opacity:0 }, { opacity:1, offset:.25 }, { transform:`translate(${dx}px,-4px)`, opacity:0 }], { duration:340, delay:h, easing:EO, fill:"both" });
-    });
-    // 畫面往下震一下
-    $("world").animate([{ transform:"translateY(0)" }, { transform:"translateY(5px)" }, { transform:"translateY(-2px)" }, { transform:"translateY(0)" }], { duration:200, delay:h, easing:EO });
-    // 表情
-    at(h, () => { $("f0").style.opacity = 0; $("f1").style.opacity = 1; });
-    // 狀聲詞：第一下「拍！」，第二下「拍拍～」，歪著蹦出來
-    at(h, () => { $("boom").textContent = n ? "拍拍～" : "拍！"; });
-    $("boom").animate([
-      { opacity:0, transform:`rotate(${n ? 8 : -10}deg) scale(.6)` },
-      { opacity:1, transform:`rotate(${n ? -4 : 6}deg) scale(1.3)`, offset:.25 },
-      { opacity:1, transform:"rotate(0deg) scale(1)", offset:.55 },
-      { opacity:1, transform:"rotate(0deg) scale(1)", offset:.85 },
-      { opacity:n ? 1 : 0, transform:"rotate(0deg) scale(1)" }
-    ], { duration:n ? 520 : 340, delay:h, easing:EO, fill:n ? "forwards" : "none" });
-  });
-  $("boom").animate([{ opacity:1, transform:"translateY(0)" }, { opacity:0, transform:"translateY(-8px)" }], { duration:260, delay:1250, easing:EO, fill:"forwards" });
-  at(HIT[1] + 380, () => { $("f0").style.opacity = 1; $("f1").style.opacity = 0; });
-
-  // 拍完飄出小愛心
-  document.querySelectorAll(".heart").forEach((el, i) => {
-    const x = [92, 128, 160][i], drift = [-14, 4, 16][i];
-    el.animate([
-      { opacity:0, transform:`translate(${x}px, 78px) scale(.6)` },
-      { opacity:1, transform:`translate(${x + drift * .4}px, 56px) scale(1.1)`, offset:.25 },
-      { opacity:0, transform:`translate(${x + drift}px, 8px) scale(.9)` }
-    ], { duration:800, delay:HIT[1] + 160 + i * 90, easing:EO, fill:"both" });
+const K = (list, dur) => list.map(([ms, t, e]) => ({ offset: ms / dur, transform: t, ...(e ? { easing: e } : {}) }));
+const face = hurt => { $("f0").style.opacity = hurt ? 0 : 1; $("f1").style.opacity = hurt ? 1 : 0; };
+function boom(text, x, y, delay, tilt = -8, hold = 500){
+  const b = $("boom");
+  at(delay, () => { b.textContent = text; });
+  b.animate([
+    { opacity:0, transform:`translate(${x}px,${y}px) rotate(${tilt}deg) scale(.6)` },
+    { opacity:1, transform:`translate(${x}px,${y}px) rotate(${-tilt / 2}deg) scale(1.3)`, offset:.15 },
+    { opacity:1, transform:`translate(${x}px,${y}px) rotate(0deg) scale(1)`, offset:.3 },
+    { opacity:1, transform:`translate(${x}px,${y}px) rotate(0deg) scale(1)`, offset:.8 },
+    { opacity:0, transform:`translate(${x}px,${y - 8}px) rotate(0deg) scale(1)` }
+  ], { duration:hold + 300, delay, easing:EO, fill:"forwards" });
+}
+function impact(x, y, rays, delay, big = 1){
+  const r = $("ring"); r.setAttribute("cx", x); r.setAttribute("cy", y);
+  r.animate([{ transform:"scale(.5)", opacity:.95 }, { transform:`scale(${1.7 * big})`, opacity:0 }], { duration:360, delay, easing:EO, fill:"both" });
+  rays.forEach(([x1, y1, x2, y2], i) => {
+    const l = $("r" + (i + 1)); l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+    const dx = (x2 - x1) * .6, dy = (y2 - y1) * .6;
+    l.animate([{ transform:"translate(0,0)", opacity:0 }, { opacity:1, offset:.25 }, { transform:`translate(${dx}px,${dy}px)`, opacity:0 }], { duration:340, delay, easing:EO, fill:"both" });
   });
 }
-$("again").onclick = play;
-setTimeout(play, 400);
+function swoosh(d1, d2, delay){
+  [["sw1", d1], ["sw2", d2]].forEach(([id, d], i) => {
+    const s = $(id); s.setAttribute("d", d);
+    const len = s.getTotalLength(); s.style.strokeDasharray = len;
+    s.animate([{ strokeDashoffset:len, opacity:0 }, { strokeDashoffset:len * .4, opacity:.95, offset:.5 }, { strokeDashoffset:0, opacity:0 }],
+      { duration:150, delay:delay + i * 15, easing:"linear", fill:"both" });
+  });
+}
+const shake = (delay, dx, dy, dur = 200) => $("world").animate([{ transform:"translate(0,0)" }, { transform:`translate(${dx}px,${dy}px)` }, { transform:`translate(${-dx * .5}px,${-dy * .4}px)` }, { transform:`translate(${dx * .2}px,${dy * .2}px)` }, { transform:"translate(0,0)" }], { duration:dur, delay, easing:EO });
+const wig = (h, amp = 24, f = 1) => [[h + 30 * f, "rotate(0deg)", EO], [h + 90 * f, `rotate(${-amp}deg)`, EO], [h + 200 * f, `rotate(${amp * .6}deg)`, EO], [h + 300 * f, `rotate(${-amp * .25}deg)`, EO], [h + 380 * f, "rotate(0deg)"]];
+function hairWig(hits, dur, amp){ $("hair").animate(K([[0, "rotate(0deg)"], ...hits.flatMap((h, i) => wig(h, amp, Math.min(1, ((hits[i + 1] || 1e9) - h - 10) / 380))), [dur, "rotate(0deg)"]], dur), { duration:dur }); }
+function cheekPop(ids, hits, dur, s = 1.3){ ids.forEach(id => $(id).animate(K([[0, "scale(1)"], ...hits.flatMap((h, i) => { const f = Math.min(1, ((hits[i + 1] || 1e9) - h - 10) / 320); return [[h, "scale(1)", EO], [h + 80 * f, `scale(${s})`, EO], [h + 320 * f, "scale(1)"]]; }), [dur, "scale(1)"]], dur), { duration:dur })); }
+
+/* ---------- 五個動作 ---------- */
+const ACTS = {
+  // 拍一下：小手掌從右上揮下來，拍頭兩下，最後飄愛心
+  pat(){
+    const D = 1500, H = [420, 800], arm = makeArm("armR", "palm", 276, 1);
+    arm.animate(K([[0,"rotate(60deg)",EO],[230,"rotate(-6deg)",EO],[330,"rotate(4deg)",SNAP],[420,"rotate(-28deg)",EO],[470,"rotate(-22deg)",EO],[540,"rotate(-25deg)",EO],[610,"rotate(-25deg)",EO],
+      [710,"rotate(-8deg)",SNAP],[800,"rotate(-28deg)",EO],[850,"rotate(-22deg)",EO],[920,"rotate(-25deg)",EO],[1040,"rotate(-25deg)",IO],[1300,"rotate(62deg)"],[D,"rotate(62deg)"]], D), { duration:D, fill:"both" });
+    arm.animate([{ opacity:1 }, { opacity:1 }], { duration:D, fill:"both" });
+    const bounce = h => [[h,"translateY(0) scale(1,1)",EO],[h+40,"translateY(4px) scale(1.16,.8)",EO],[h+150,"translateY(-10px) scale(.93,1.09)",EO],[h+240,"translateY(0) scale(1.04,.96)",EO],[h+320,"translateY(0) scale(1,1)"]];
+    $("nuo").animate(K([[0,"translateY(0) scale(1,1)"], ...bounce(H[0]), ...bounce(H[1]), [D,"translateY(0) scale(1,1)"]], D), { duration:D });
+    hairWig(H, D, 24); cheekPop(["ckL","ckR"], H, D);
+    H.forEach((h, n) => {
+      swoosh("M214 4 Q206 52 168 74", "M238 18 Q226 64 186 86", h - 110);
+      impact(134, 84, [[96,70,84,62],[92,88,78,88],[172,70,184,62],[176,88,190,88]], h);
+      shake(h, 0, 5); at(h, () => face(1));
+    });
+    boom("拍！", 160, 6, H[0], -10, 200); boom("拍拍～", 150, 2, H[1], 8, 500);
+    at(H[1] + 380, () => face(0));
+    $$(".heart").forEach((el, i) => { const x = [92,128,160][i], d = [-14,4,16][i];
+      el.animate([{ opacity:0, transform:`translate(${x}px,78px) scale(.6)` }, { opacity:1, transform:`translate(${x + d * .4}px,56px) scale(1.1)`, offset:.25 }, { opacity:0, transform:`translate(${x + d}px,8px) scale(.9)` }],
+        { duration:800, delay:H[1] + 160 + i * 90, easing:EO, fill:"both" }); });
+  },
+  // 打一下：手掌從右邊揮過來巴右臉，頭被打歪、眼淚飛出去，手順勢往下甩走
+  slap(){
+    const D = 1300, H = 400, arm = makeArm("armR", "palm", 346, 150);
+    arm.animate([{ opacity:1 }, { opacity:1 }], { duration:D, fill:"both" });
+    arm.animate(K([[0,"rotate(62deg)",EO],[220,"rotate(34deg)",EO],[310,"rotate(44deg)",SNAP],[400,"rotate(-3deg)",EO],[450,"rotate(3deg)",EO],[520,"rotate(0deg)",EO],[620,"rotate(0deg)",IO],[900,"rotate(-55deg)"],[D,"rotate(-55deg)"]], D), { duration:D, fill:"both" });
+    $("nuo").animate(K([[0,"translateX(0) rotate(0deg)"],[H,"translateX(0) rotate(0deg)",EO],[H+60,"translateX(-20px) rotate(-16deg) scale(.96,1.02)",EO],[H+260,"translateX(6px) rotate(7deg)",EO],[H+420,"translateX(-2px) rotate(-3deg)",EO],[H+560,"translateX(0) rotate(0deg)"],[D,"translateX(0) rotate(0deg)"]], D), { duration:D });
+    hairWig([H], D, 34); cheekPop(["ckR"], [H], D, 1.6);
+    swoosh("M250 60 Q240 110 214 140", "M256 86 Q248 130 226 156", H - 110);
+    impact(196, 160, [[214,132,226,122],[222,152,238,150],[214,180,226,190],[188,128,192,114]], H);
+    shake(H, -7, 0, 240); at(H, () => face(1)); at(H + 650, () => face(0));
+    boom("啪！", 6, 34, H, -12, 600);
+    const t = document.querySelector(".tear");
+    t.animate([{ opacity:0, transform:"translate(70px,120px) rotate(0deg)" }, { opacity:1, transform:"translate(40px,96px) rotate(-30deg)", offset:.3 }, { opacity:0, transform:"translate(10px,130px) rotate(-60deg)" }], { duration:600, delay:H + 40, easing:EO, fill:"both" });
+  },
+  // 捶一下：拳頭從上面用力捶下來，頭被壓到最扁、冒出腫包，頭上轉星星
+  pound(){
+    const D = 1800, H = 440, arm = makeArm("armR", "fist", 178, -72);
+    arm.animate([{ opacity:1 }, { opacity:1 }], { duration:D, fill:"both" });
+    arm.animate(K([[0,"rotate(8deg)",EO],[240,"rotate(-36deg)",EO],[350,"rotate(-22deg)",SNAP],[440,"rotate(-74deg)",EO],[500,"rotate(-64deg)",EO],[580,"rotate(-70deg)",EO],[700,"rotate(-70deg)",IO],[1000,"rotate(10deg)"],[D,"rotate(10deg)"]], D), { duration:D, fill:"both" });
+    $("nuo").animate(K([[0,"translateY(0) scale(1,1)"],[H,"translateY(0) scale(1,1)",EO],[H+50,"translateY(6px) scale(1.26,.68)",EO],[H+230,"translateY(6px) scale(1.2,.74)",EO],[H+380,"translateY(-16px) scale(.9,1.12)",EO],[H+520,"translateY(0) scale(1.05,.95)",EO],[H+640,"translateY(0) scale(1,1)"],[D,"translateY(0) scale(1,1)"]], D), { duration:D });
+    hairWig([H], D, 30);
+    swoosh("M70 2 Q90 40 118 58", "M50 14 Q74 50 100 70", H - 110);
+    impact(130, 82, [[90,72,76,64],[86,92,70,94],[170,72,184,64],[174,92,190,94]], H, 1.3);
+    shake(H, 0, 9, 300); at(H, () => face(1)); at(H + 1100, () => face(0));
+    boom("咚！", 150, 0, H, -14, 800);
+    $("bump").animate([{ opacity:0, transform:"scale(.6)" }, { opacity:1, transform:"scale(1.2)", offset:.4 }, { opacity:1, transform:"scale(1)", offset:.6 }, { opacity:1, transform:"scale(1)", offset:.9 }, { opacity:0, transform:"scale(1)" }], { duration:1200, delay:H + 120, easing:EO, fill:"both" });
+    // 星星繞著頭轉
+    $$(".star").forEach((s, i) => {
+      const pts = Array.from({ length:9 }, (_, k) => { const a = (k / 8 + i / 3) * Math.PI * 2; return { offset:k / 8, transform:`translate(${120 + Math.cos(a) * 52}px,${60 + Math.sin(a) * 12}px) scale(${.8 + Math.sin(a) * .25})`, opacity: k === 0 || k === 8 ? 0 : 1 }; });
+      s.animate(pts, { duration:1000, delay:H + 300, easing:"linear", fill:"both" });
+    });
+  },
+  // 戳一下：伸出食指從左邊戳左臉頰兩下，頭被戳得歪向右邊
+  poke(){
+    const D = 1400, H = [440, 720], arm = makeArm("armL", "finger", 377, 117);   // 左手：用鏡像圖層，座標照右手寫
+    arm.animate([{ opacity:1 }, { opacity:1 }], { duration:D, fill:"both" });
+    const R = "rotate(-15deg)";
+    arm.animate(K([[0,`${R} translateX(220px)`,EO],[260,`${R} translateX(34px)`,EO],[360,`${R} translateX(48px)`,SNAP],[440,`${R} translateX(-14px)`,EO],[490,`${R} translateX(-12px)`,EO],[540,`${R} translateX(22px)`,EO],[640,`${R} translateX(30px)`,SNAP],[720,`${R} translateX(-14px)`,EO],[770,`${R} translateX(-12px)`,EO],[820,`${R} translateX(18px)`,EO],[920,`${R} translateX(22px)`,IO],[1150,`${R} translateX(230px)`],[D,`${R} translateX(230px)`]], D), { duration:D, fill:"both" });
+    const tilt = h => [[h,"translateX(0) rotate(0deg) scale(1,1)",EO],[h+40,"translateX(8px) rotate(8deg) scale(.95,1.03)",EO],[h+170,"translateX(-2px) rotate(-2deg)",EO],[h+260,"translateX(0) rotate(0deg) scale(1,1)"]];
+    $("nuo").animate(K([[0,"translateX(0) rotate(0deg) scale(1,1)"], ...tilt(H[0]), ...tilt(H[1]), [D,"translateX(0) rotate(0deg) scale(1,1)"]], D), { duration:D });
+    hairWig(H, D, 18); cheekPop(["ckL"], H, D, 1.4);
+    H.forEach(h => { impact(64, 165, [[50,140,42,128],[44,160,30,158],[50,186,42,198],[78,140,82,126]], h, .8); shake(h, 4, 0, 160); at(h, () => face(1)); });
+    at(H[1] + 360, () => face(0));
+    boom("戳！", 12, 60, H[0], 10, 200); boom("戳戳！", 4, 56, H[1], -8, 500);
+  },
+  // 捏一下：兩隻手從兩側下方伸過來，捏住兩邊臉頰往外拉，頭被拉寬再彈回去
+  pinch(){
+    const D = 1700, H = 380, hold = 1050;
+    const arms = [makeArm("armR", "pinch", 350, 214), makeArm("armL", "pinch", 350, 214)];
+    const R = "rotate(20deg)";
+    arms.forEach(a => {
+      a.animate([{ opacity:1 }, { opacity:1 }], { duration:D, fill:"both" });
+      a.animate(K([[0,`${R} translateX(200px)`,EO],[300,`${R} translateX(2px)`,EO],[H,`${R} translateX(0px)`,EO],[H+240,`${R} translateX(16px)`,EO],[H+380,`${R} translateX(13px)`,EO],[H+500,`${R} translateX(17px)`,EO],[hold,`${R} translateX(16px)`,EO],[hold+90,`${R} translateX(40px)`,IO],[1450,`${R} translateX(210px)`],[D,`${R} translateX(210px)`]], D), { duration:D, fill:"both" });
+      at(H, () => { a.querySelector(".open").setAttribute("opacity", 0); a.querySelector(".shut").setAttribute("opacity", 1); });
+      at(hold, () => { a.querySelector(".open").setAttribute("opacity", 1); a.querySelector(".shut").setAttribute("opacity", 0); });
+    });
+    $("nuo").animate(K([[0,"scale(1,1)"],[H,"scale(1,1)",EO],[H+240,"scale(1.22,.9)",EO],[H+380,"scale(1.18,.92)",EO],[H+500,"scale(1.23,.89)",EO],[hold,"scale(1.22,.9)",EO],[hold+90,"scale(.92,1.08)",EO],[hold+220,"scale(1.05,.96)",EO],[hold+340,"scale(.98,1.02)",EO],[hold+440,"scale(1,1)"],[D,"scale(1,1)"]], D), { duration:D });
+    hairWig([hold], D, 26); cheekPop(["ckL","ckR"], [H, H + 340], D, 1.35);
+    at(H, () => face(1)); at(hold + 300, () => face(0));
+    boom("捏捏～", 84, 4, H + 80, 6, 700);
+    impact(130, 128, [], hold + 60, 1.4); shake(hold + 60, 0, 4, 200);
+  }
+};
+
+const NAMES = { pat:"拍", slap:"打", pound:"捶", poke:"戳", pinch:"捏" };
+let cur = "pat";
+function play(name){
+  timers.forEach(clearTimeout); timers = [];
+  document.getAnimations().forEach(a => a.cancel());
+  $("armR").innerHTML = ""; $("armL").innerHTML = ""; face(0);
+  $("cap").textContent = `媽媽${NAMES[name]}了你一下`;
+  $("cap").animate([{ opacity:0, transform:"translateY(8px)" }, { opacity:1, transform:"translateY(0)" }], { duration:260, delay:200, easing:EO, fill:"both" });
+  ACTS[name]();
+}
+$$("#tabs button").forEach(b => b.onclick = () => {
+  cur = b.dataset.a; $$("#tabs button").forEach(x => x.classList.toggle("on", x === b)); play(cur);
+});
+$("again").onclick = () => play(cur);
+setTimeout(() => play(cur), 400);
 </script>
 </body>
 </html>
