@@ -262,6 +262,7 @@ async function ensureTable(env) {
   // 聊天已讀：各自讀到哪一則（訊息時間）
   try { await env.DB.prepare("ALTER TABLE links ADD COLUMN read_a INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
   try { await env.DB.prepare("ALTER TABLE links ADD COLUMN read_b INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE stickers ADD COLUMN reply INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}   // 回覆哪一則
   // 🆘 求救碼（只能拿來發求救，不能做別的）和等待中的求救（20 秒內可取消）
   try { await env.DB.prepare("ALTER TABLE fam_users ADD COLUMN sos TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS sos_pending (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, lat REAL, lng REAL, at INTEGER NOT NULL, state TEXT NOT NULL)").run();
@@ -678,7 +679,7 @@ async function familyApi(action, b, env, h) {
     // 最近 30 天、每位家人最多 20 則貼圖
     const linkIds = mineLinks.map(l => l.id);
     const stk = linkIds.length ? (await env.DB.prepare(`SELECT * FROM stickers WHERE link IN (${linkIds.map(() => "?").join(",")}) AND at > ? ORDER BY at DESC LIMIT 300`).bind(...linkIds, now - 30 * 86400000).all()).results || [] : [];
-    const stickers = stk.map(x => ({ id: x.id, link: x.link, mine: x.from_id === me, sticker: x.sticker, text: x.text || "", at: x.at }));
+    const stickers = stk.map(x => ({ id: x.id, link: x.link, mine: x.from_id === me, sticker: x.sticker, text: x.text || "", at: x.at, reply: x.reply || 0 }));
     return json({ me: { name: user.name, summary: user.summary }, family, forMe, stickers, now }, 200, h);
   }
 
@@ -818,8 +819,11 @@ async function familyApi(action, b, env, h) {
       if (dup) return json({ ok: true, dup: true }, 200, h);
     }
     const to = otherOf(l, me);
+    // 回覆：只能回覆同一個聊天室裡的訊息
+    let reply = Number(b.reply) || 0;
+    if (reply && !(await env.DB.prepare("SELECT 1 FROM stickers WHERE id = ? AND link = ?").bind(reply, l.id).first())) reply = 0;
     await env.DB.batch([
-      env.DB.prepare("INSERT INTO stickers (link, from_id, to_id, sticker, at, text) VALUES (?, ?, ?, ?, ?, ?)").bind(l.id, me, to, sid, now, text),
+      env.DB.prepare("INSERT INTO stickers (link, from_id, to_id, sticker, at, text, reply) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(l.id, me, to, sid, now, text, reply),
       env.DB.prepare("DELETE FROM stickers WHERE at < ?").bind(now - 30 * 86400000)
     ]);
     const row = await env.DB.prepare("SELECT * FROM subs WHERE id = ?").bind(to).first();
