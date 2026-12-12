@@ -159,7 +159,7 @@ function boom(text, x, y, delay, tilt = -8, hold = 500){
 }
 function impact(x, y, rays, delay, big = 1){
   const r = $("ring"); r.setAttribute("cx", x); r.setAttribute("cy", y);
-  r.animate([{ transform:"scale(.5)", opacity:.95 }, { transform:`scale(${1.7 * big})`, opacity:0 }], { duration:360, delay, easing:EO, fill:"both" });
+  r.animate([{ transform:"scale(.5)", opacity:.95 }, { transform:`scale(${1.7 * big})`, opacity:0 }], { duration:360, delay, easing:EO, fill:"forwards" });   // 打到才出現，等待時不要先露出來
   rays.forEach(([x1, y1, x2, y2], i) => {
     const l = $("r" + (i + 1)); l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
     const dx = (x2 - x1) * .6, dy = (y2 - y1) * .6;

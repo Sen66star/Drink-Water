@@ -3165,7 +3165,7 @@ function actPlay(id, caption){
     },
     impact(cx, cy, rays, delay, big = 1){
       const r = x("ring"); r.setAttribute("cx", cx); r.setAttribute("cy", cy);
-      r.animate([{ transform:"scale(.5)", opacity:.95 }, { transform:`scale(${1.7 * big})`, opacity:0 }], { duration:360, delay, easing:EO, fill:"both" });
+      r.animate([{ transform:"scale(.5)", opacity:.95 }, { transform:`scale(${1.7 * big})`, opacity:0 }], { duration:360, delay, easing:EO, fill:"forwards" });   // 打到才出現，等待時不要先露出來
       rays.forEach(([x1, y1, x2, y2], i) => {
         const l = x("r" + (i + 1)); l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
         l.animate([{ transform:"translate(0,0)", opacity:0 }, { opacity:1, offset:.25 }, { transform:`translate(${(x2 - x1) * .6}px,${(y2 - y1) * .6}px)`, opacity:0 }], { duration:340, delay, easing:EO, fill:"both" });
