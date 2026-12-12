@@ -198,6 +198,39 @@ body.haschips .hchip{flex:none;padding:7px 12px}
 #settings.open{transform:translateY(0)}
 .s-wrap{max-width:480px;margin:0 auto}
 
+
+/* ---------- 聊天室（首頁往左滑） ---------- */
+#chatPage{position:fixed;inset:0;z-index:6;background:#fdf8f2;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .32s ease;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);color:#3b2a1e}
+#chatPage.open{transform:translateX(0)}
+.c-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px 12px 6px;flex:none}
+.c-head h1{font-size:20px;margin:0}
+.cback{justify-self:start;border:0;background:none;color:#c86a2a;font-size:17px;font-weight:800;padding:6px 4px}
+.cpeople{display:flex;gap:8px;overflow-x:auto;padding:4px 14px 10px;flex:none;scrollbar-width:none}
+.cpeople::-webkit-scrollbar{display:none}
+.cpeople button{flex:none;position:relative;border:0;border-radius:999px;padding:8px 16px;background:#fff;color:#8a6d55;font-weight:800;font-size:15px;box-shadow:0 1px 4px #3b2a1e14}
+.cpeople button.on{background:#e07a3c;color:#fff}
+.cpeople .udot{position:absolute;top:4px;right:6px;width:8px;height:8px;border-radius:50%;background:#e8453c}
+.cone{font-weight:800;color:#8a6d55;padding:2px}
+.cthread{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 14px 10px;display:flex;flex-direction:column;gap:10px}
+.cthread .m{display:flex;align-items:flex-end;gap:6px}
+.cthread .m.mine{flex-direction:row-reverse}
+.cthread .m .stk{width:92px;height:92px;flex:none}
+.cthread .m .t{font-size:11px;color:#a8917c;white-space:nowrap}
+.cthread .tbub{max-width:74%}
+.cday{align-self:center;font-size:12px;color:#a8917c;background:#f3e9dd;border-radius:999px;padding:3px 12px;margin:4px 0}
+.cempty{margin:auto;text-align:center;color:#a8917c;line-height:1.8;padding:30px 20px}
+.cpanel{flex:none;max-height:42vh;overflow-y:auto;background:#fff;border-top:1px solid #f0e2d2;padding:4px 12px 8px}
+.cpanel[hidden]{display:none}
+.cbar{flex:none;display:flex;gap:8px;align-items:flex-end;padding:8px 12px 10px;background:#fdf8f2;border-top:1px solid #f0e2d2}
+.cbar[hidden]{display:none}
+.cemo{flex:none;border:0;background:#fff;border-radius:50%;width:42px;height:42px;font-size:22px;box-shadow:0 1px 4px #3b2a1e14}
+.cbar textarea{flex:1;resize:none;border:1.5px solid #f0d9bf;border-radius:20px;padding:9px 14px;font-size:16px;line-height:1.35;font-family:inherit;background:#fff;max-height:120px;box-sizing:border-box}
+.csend{flex:none;border:0;border-radius:20px;padding:10px 16px;font-weight:800;font-size:15px;background:#e07a3c;color:#fff}
+.chattab{position:fixed;right:0;top:52%;z-index:4;border:0;border-radius:16px 0 0 16px;background:#ffffffd9;padding:10px 8px 10px 10px;font-size:20px;box-shadow:-2px 2px 8px #1a5c8f22}
+.chattab[hidden]{display:none}
+.chattab .dot{position:absolute;top:6px;left:6px;width:9px;height:9px;border-radius:50%;background:#e8453c;display:none}
+.chattab.new .dot{display:block}
 /* ---------- 時間選擇（早上／下午／晚上） ---------- */
 input[type="time"][hidden]{display:none}
 .tpbtn{border:0;background:transparent;font:inherit;font-size:16px;font-weight:700;color:inherit;padding:6px 4px 6px 10px;white-space:nowrap;text-align:right}
@@ -808,6 +841,16 @@ input[type=text]{width:140px;text-align:right}
     <div id="famBody"></div>
   </div>
 </section>
+
+<!-- ---------- 聊天室（首頁往左滑） ---------- -->
+<section id="chatPage" aria-label="聊天室">
+  <div class="c-head"><button class="cback" id="closeChat" aria-label="回首頁">‹ 首頁</button><h1>聊天</h1><span></span></div>
+  <div class="cpeople" id="chatPeople"></div>
+  <div class="cthread" id="chatThread"></div>
+  <div class="cpanel" id="chatPanel" hidden></div>
+  <div class="cbar"><button class="cemo" id="chatEmo" aria-label="貼圖">😊</button><textarea id="chatText" rows="1" placeholder="輸入訊息…"></textarea><button class="csend" id="chatSend">傳送</button></div>
+</section>
+<button class="chattab" id="chatTab" aria-label="聊天室" hidden>💬<span class="dot"></span></button>
 
 <!-- ---------- 每日任務、星星商店、夥伴親密度 ---------- -->
 <section id="quest" aria-label="每日任務">
@@ -1909,6 +1952,124 @@ function showWake(){
 
 /* ---------- 圖鑑頁 ---------- */
 let cxShiny = {};
+
+/* ================== 聊天室：首頁往左滑打開，往右滑回首頁 ================== */
+let chatSel = "", chatTimer = 0, chatLastKey = "";
+const chatSeenKey = "hoshuila-chat-seen";
+function chatPeople(){ return (fam && fam.family) || []; }
+function openChat(){
+  $("#chatPage").classList.add("open");
+  if (!chatPeople().find(f => f.link === chatSel)) chatSel = (chatPeople()[0] || {}).link || "";
+  chatLastKey = ""; chatRender(true);
+  famLoad().then(() => { chatRender(true); chatMarkSeen(); });
+  clearInterval(chatTimer);
+  chatTimer = setInterval(() => { if (!document.hidden && $("#chatPage").classList.contains("open")) famLoad().then(() => { chatRender(); chatMarkSeen(); }); }, 10000);
+}
+function closeChat(){ $("#chatPage").classList.remove("open"); clearInterval(chatTimer); $("#chatPanel").hidden = true; $("#chatText").blur(); chatDot(); }
+function chatMarkSeen(){
+  const last = Math.max(0, ...((fam && fam.stickers) || []).filter(x => !x.mine).map(x => x.at));
+  try{ localStorage.setItem(chatSeenKey, String(last)); localStorage.setItem("hoshuila-stk-seen", String(last)); }catch(e){}
+  chatDot();
+}
+function chatDot(){
+  let seen = 0; try{ seen = Number(localStorage.getItem(chatSeenKey)) || 0; }catch(e){}
+  const unread = ((fam && fam.stickers) || []).some(x => !x.mine && x.at > seen);
+  $("#chatTab").classList.toggle("new", unread && !$("#chatPage").classList.contains("open"));
+  $("#chatTab").hidden = !chatPeople().length;
+}
+function chatRender(force){
+  const people = chatPeople(), box = $("#chatThread");
+  if (!force && document.activeElement && ["chatText", "signText"].includes(document.activeElement.id)) return;   // 打字中先別重畫
+  if (!people.length){
+    $("#chatPeople").innerHTML = "";
+    box.innerHTML = `<div class="cempty">${pushReady() && pushOn() ? "還沒有家人。到「❤️ 家園」邀請家人，就能在這裡聊天、傳貼圖。" : "要先在設定開啟推播，才能跟家人聊天。"}</div>`;
+    $(".cbar").hidden = true; return;
+  }
+  $(".cbar").hidden = false;
+  if (!people.find(f => f.link === chatSel)) chatSel = people[0].link;
+  const f = people.find(x => x.link === chatSel), all = (fam.stickers || []);
+  let seen = 0; try{ seen = Number(localStorage.getItem(chatSeenKey)) || 0; }catch(e){}
+  $("#chatPeople").innerHTML = people.length > 1 ? people.map(x => {
+    const un = all.some(m => m.link === x.link && !m.mine && m.at > seen) && x.link !== chatSel;
+    return `<button data-cp="${x.link}" class="${x.link === chatSel ? "on" : ""}">${esc(x.nick || x.name)}${un ? '<i class="udot"></i>' : ""}</button>`;
+  }).join("") : `<div class="cone">和 ${esc(f.nick || f.name)} 的聊天</div>`;
+  const chat = all.filter(x => x.link === f.link).slice(0, 80).reverse();
+  const key = chat.map(x => x.at + x.sticker + (x.pending ? "p" : "")).join("|") + chatSel;
+  if (key !== chatLastKey){
+    chatLastKey = key;
+    let lastDay = "";
+    box.innerHTML = chat.length ? chat.map(x => {
+      const d = new Date(x.at), dk = dayKey(d), sep = dk !== lastDay ? `<div class="cday">${dk === dayKey() ? "今天" : `${d.getMonth() + 1}/${d.getDate()}`}</div>` : "";
+      lastDay = dk;
+      return sep + `<div class="m${x.mine ? " mine" : ""}">${x.sticker === "txt" ? `<div class="tbub">${esc(x.text)}</div>` : stkHTML(x.sticker, x.text)}<small class="t">${tLabel(d.toTimeString().slice(0, 5))}</small></div>`;
+    }).join("") : `<div class="cempty">還沒有訊息，傳句話或貼圖跟${esc(f.nick || f.name)}打聲招呼吧！</div>`;
+    requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+  }
+  document.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => { chatSel = b.dataset.cp; chatLastKey = ""; $("#chatPanel").hidden = true; chatRender(true); });
+}
+function chatPanelRender(){
+  const pn = $("#chatPanel");
+  pn.innerHTML = `<div class="signbox"><input id="signText" maxlength="${SIGN_MAX}" placeholder="✏️ 打字讓糯糯舉牌子（${SIGN_MAX} 字內）" value="${esc(famSignText)}" autocomplete="off">
+      <div class="stkgrid signs">${SIGNS.map(id => `<button data-cstk="${id}" aria-label="舉牌子">${stkHTML(id, famSignText || "打字")}</button>`).join("")}</div></div>
+    <div class="stkgrid">${STICKERS.map(([id]) => `<button data-cstk="${id}" aria-label="${STK[id].label}">${stkHTML(id)}</button>`).join("")}</div>`;
+  const si = $("#signText");
+  si.oninput = () => {
+    famSignText = Array.from(si.value).slice(0, SIGN_MAX).join("");
+    pn.querySelectorAll(".signs .sign").forEach(x => { x.innerHTML = signSVG(famSignText || "打字"); });
+  };
+  pn.querySelectorAll("[data-cstk]").forEach(b => b.onclick = () => {
+    const id = b.dataset.cstk, text = SIGNS.includes(id) ? famSignText.trim() : "";
+    if (SIGNS.includes(id) && !text){ si.focus(); showToast("先在上面打字，再選要舉哪一張牌子", false); return; }
+    if (text) famSignText = "";
+    pn.hidden = true;
+    chatSend(id, text);
+  });
+}
+// 先顯示在聊天裡，背景再送出；失敗才收回來
+async function chatSend(sticker, text){
+  const f = chatPeople().find(x => x.link === chatSel); if (!f) return;
+  const item = { link:f.link, sticker, text, mine:true, at:Date.now(), pending:true };
+  fam.stickers = [item, ...(fam.stickers || [])];
+  chatRender(true);
+  try{ await api("/family/sticker", { id: deviceId(), link:f.link, sticker, text }); famLoad().then(() => chatRender()); }
+  catch(e){
+    fam.stickers = fam.stickers.filter(x => x !== item); chatLastKey = ""; chatRender(true);
+    if (sticker === "txt"){ $("#chatText").value = text; } else if (SIGNS.includes(sticker)) famSignText = text;
+    showToast(sticker === "txt" ? "訊息沒傳出去，網路好像怪怪的，再試一次" : "貼圖沒傳出去，網路好像怪怪的，再試一次", false);
+  }
+}
+{
+  const ct = $("#chatText");
+  const grow = () => { ct.style.height = "auto"; ct.style.height = Math.min(ct.scrollHeight, 120) + "px"; };
+  ct.addEventListener("input", grow);
+  ct.addEventListener("focus", () => { $("#chatPanel").hidden = true; });
+  $("#chatSend").addEventListener("click", () => {
+    const text = ct.value.trim(); if (!text){ ct.focus(); return; }
+    ct.value = ""; grow(); chatSend("txt", text);
+  });
+  $("#chatEmo").addEventListener("click", () => {
+    const pn = $("#chatPanel");
+    if (pn.hidden){ chatPanelRender(); pn.hidden = false; ct.blur(); } else pn.hidden = true;
+    requestAnimationFrame(() => { const b = $("#chatThread"); b.scrollTop = b.scrollHeight; });
+  });
+  $("#closeChat").addEventListener("click", closeChat);
+  $("#chatTab").addEventListener("click", openChat);
+  // 手勢：首頁往左滑打開聊天室，聊天室往右滑回首頁
+  let sx = 0, sy = 0, st = 0, skip = false;
+  const start = e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now();
+    skip = !!e.target.closest(".habits, input, textarea, .stkgrid, .cpeople, #tpSheet"); };
+  const end = (e, dir, fn) => {
+    if (skip) return;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Date.now() - st < 700 && Math.abs(dx) > 70 && Math.abs(dy) < Math.abs(dx) * .6 && Math.sign(dx) === dir) fn();
+  };
+  const home = $("#home");
+  home.addEventListener("touchstart", start, { passive:true });
+  home.addEventListener("touchend", e => { if (!document.querySelector("section.open")) end(e, -1, openChat); }, { passive:true });
+  $("#chatPage").addEventListener("touchstart", start, { passive:true });
+  $("#chatPage").addEventListener("touchend", e => end(e, 1, closeChat), { passive:true });
+  setTimeout(chatDot, 0);
+}
 /* ================== 每日小任務、星星、夥伴親密度（資料都放在 garden 裡，跟圖鑑一起備份） ================== */
 const QSTAR = { e:1, m:2, h:3 }, QBONUS = 3;
 const AFF_LV = [0, 5, 15, 30, 50];                       // 親密度 Lv1～Lv5 需要的愛心
@@ -2855,8 +3016,9 @@ async function famLoad(){
   }catch(e){
     if (String(e.message).includes("名字")) fam = { needName:true, family:[], forMe:[] };
   }
-  famDot();
+  famDot(); chatDot();
   if ($("#family").classList.contains("open")) famRender();
+  if ($("#chatPage").classList.contains("open")) chatRender();
 }
 function openFamily(){
   $("#family").classList.add("open"); famRender();
@@ -3033,14 +3195,8 @@ function famRender(){
     }
     // 貼圖：只要是家人都能互傳
     const chat = (fam.stickers || []).filter(x => x.link === f.link).slice(0, 40).reverse();
-    html += `<div class="frow"><div class="top"><span class="n">聊天</span><button class="btn soft" id="famStk" style="width:auto;margin:0;padding:6px 14px">${famStkOpen ? "收起" : "😊 傳貼圖"}</button></div>`;
-    if (chat.length) html += `<div class="chat" id="famChat">${chat.map(x => `<div class="m${x.mine ? " mine" : ""}">${x.sticker === "txt" ? `<div class="tbub">${esc(x.text)}</div>` : stkHTML(x.sticker, x.text)}<small class="t">${x.mine ? "你" : esc(f.nick || f.name)}・${new Date(x.at).toTimeString().slice(0,5)}</small></div>`).join("")}</div>`;
-    else if (!famStkOpen) html += `<p class="note" style="margin:6px 0 0">還沒有訊息，傳句話或貼圖打聲招呼吧！</p>`;
-    html += `<div class="chatbar"><textarea id="chatText" rows="1" placeholder="輸入訊息…">${esc(famChatText)}</textarea><button id="chatSend" aria-label="傳送">傳送</button></div>`;
-    if (famStkOpen) html += `<div class="signbox"><input id="signText" maxlength="${SIGN_MAX}" placeholder="✏️ 打字讓糯糯舉牌子（${SIGN_MAX} 字內）" value="${esc(famSignText)}" autocomplete="off">
-      <div class="stkgrid signs">${SIGNS.map(id => `<button data-stk="${id}" aria-label="舉牌子">${stkHTML(id, famSignText || "打字")}</button>`).join("")}</div></div>`;
-    if (famStkOpen) html += `<div class="stkgrid">${STICKERS.map(([id]) => `<button data-stk="${id}" aria-label="${STK[id].label}">${stkHTML(id)}</button>`).join("")}</div>`;
-    html += `</div>`;
+    html += `<div class="frow"><div class="top"><span class="n">聊天</span><button class="btn soft" id="famToChat" style="width:auto;margin:0;padding:6px 14px">💬 到聊天室</button></div>
+      <p class="note" style="margin:4px 0 0">聊天、貼圖搬到獨立的聊天室了：在首頁往左滑，或按這裡。</p></div>`;
     html += `<div class="row" style="border-top:1px solid #f3e7d8"><label for="famNick">你怎麼稱呼他</label><input type="text" id="famNick" maxlength="10" value="${esc(f.nick)}" placeholder="${esc(f.name)}"></div>
       <button class="linkbtn" id="famUnlink">解除家人連結</button></div>`;
   }
@@ -3112,41 +3268,7 @@ function famBind(f){
   document.querySelectorAll("[data-pause]").forEach(c => c.onchange = async () => {
     if (await famCall("pause", { habitId:c.dataset.pause, paused:!c.checked }, c.checked ? "已恢復提醒" : "已暫停")) famLoad(); else c.checked = !c.checked;
   });
-  B("#famStk", () => { famStkOpen = !famStkOpen; famRender(); if (famStkOpen) $(".stkgrid").scrollIntoView({ block:"center", behavior:"smooth" }); });
-  document.querySelectorAll("[data-stk]").forEach(b => b.onclick = async () => {
-    // 先顯示在聊天裡、立刻關掉選單，背景再送出；失敗才收回來
-    const id = b.dataset.stk, text = SIGNS.includes(id) ? famSignText.trim() : "";
-    if (SIGNS.includes(id) && !text){ $("#signText").focus(); showToast("先在上面打字，再選要舉哪一張牌子", false); return; }
-    const item = { link:f.link, sticker:id, text, mine:true, at:Date.now(), pending:true };
-    if (text) famSignText = "";
-    fam.stickers = [item, ...(fam.stickers || [])];
-    famStkOpen = false; famRender();
-    showToast(`已傳給${f.nick || f.name}：${stkLabel(id, text)}`, false);
-    try{ await api("/family/sticker", { id: deviceId(), link:f.link, sticker:id, text }); famLoad(); }
-    catch(e){
-      fam.stickers = fam.stickers.filter(x => x !== item); if (text) famSignText = text; famRender();
-      showToast("貼圖沒傳出去，網路好像怪怪的，再試一次", false);
-    }
-  });
-  // 聊天：純文字訊息，跟一般聊天軟體一樣
-  const ch = $("#famChat"); if (ch) ch.scrollTop = ch.scrollHeight;
-  const ct = $("#chatText");
-  if (ct){
-    const grow = () => { ct.style.height = "auto"; ct.style.height = Math.min(ct.scrollHeight, 140) + "px"; };
-    ct.oninput = () => { famChatText = ct.value; grow(); }; grow();
-    $("#chatSend").onclick = async () => {
-      const text = famChatText.trim(); if (!text){ ct.focus(); return; }
-      const item = { link:f.link, sticker:"txt", text, mine:true, at:Date.now(), pending:true };
-      fam.stickers = [item, ...(fam.stickers || [])]; famChatText = ""; ct.value = ""; ct.blur(); famRender();
-      try{ await api("/family/sticker", { id: deviceId(), link:f.link, sticker:"txt", text }); famLoad(); }
-      catch(e){ fam.stickers = fam.stickers.filter(x => x !== item); famChatText = text; famRender(); showToast("訊息沒傳出去，網路好像怪怪的，再試一次", false); }
-    };
-  }
-  const si = $("#signText");
-  if (si) si.oninput = () => {   // 邊打字邊更新四張牌子
-    famSignText = Array.from(si.value).slice(0, SIGN_MAX).join("");
-    document.querySelectorAll(".signs .sign").forEach(x => { x.innerHTML = signSVG(famSignText || "打字"); });
-  };
+  B("#famToChat", () => { chatSel = f.link; openChat(); });
   B("#famPoke", async () => { if (await famCall("poke", { link:f.link }, "戳到了！他的植物去催他了 👉")) famLoad(); });
   document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => {
     const a = f.assigned.find(x => x.id === b.dataset.edit); if (!a) return;
