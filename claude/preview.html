@@ -452,6 +452,30 @@ input[type="time"][hidden]{display:none}
 .tbub{max-width:72%;padding:8px 12px;border-radius:16px 16px 16px 4px;background:#f3ece4;color:var(--f-ink);font-size:15px;line-height:1.45;white-space:pre-wrap;word-break:break-word;text-align:left}
 .chat .m.mine .tbub{background:#d9f0dc;border-radius:16px 16px 4px 16px}
 .tbub.big{max-width:none;font-size:18px;padding:14px 18px;border-radius:18px;margin:0 auto 6px;max-height:50vh;overflow:auto}
+/* 🎤 語音訊息 */
+.cmic{flex:none;border:0;border-radius:50%;width:42px;height:42px;padding:0;background:#e07a3c;color:#fff;display:flex;align-items:center;justify-content:center;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none;transition:transform .12s cubic-bezier(.23,1,.32,1)}
+.cmic svg{width:22px;height:22px}
+.cmic.rec{transform:scale(1.15);background:#d9433a}
+.cmic[hidden],.csend[hidden]{display:none}
+.vbub{display:flex;align-items:center;gap:8px;min-width:150px;padding:8px 12px 8px 8px;border-radius:18px;background:#fff;box-shadow:0 1px 4px #3b2a1e14}
+.m.mine .vbub{background:#fde3cf}
+.vbub .vplay{flex:none;width:32px;height:32px;border:0;border-radius:50%;background:#e07a3c;color:#fff;font-size:13px;padding:0;display:flex;align-items:center;justify-content:center}
+.vbub .vbar{flex:1;height:4px;border-radius:2px;background:#f0dcc8;overflow:hidden}
+.vbub .vbar i{display:block;height:100%;width:0;background:#e07a3c;border-radius:2px}
+.vbub .vdur{flex:none;font-size:13px;color:#8a6a52;font-variant-numeric:tabular-nums}
+.vto{align-self:flex-start;border:0;background:none;color:#c9683a;font-size:13px;font-weight:700;padding:2px 4px}
+.m.mine .vto{align-self:flex-end}
+.vto:disabled{color:#b7a08c}
+.vtxt{max-width:100%;box-sizing:border-box;padding:7px 11px;border-radius:12px;background:#f6ebdf;color:#5a3a2a;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+#recFx{position:fixed;left:50%;top:42%;z-index:58;width:200px;margin-left:-100px;padding:20px 16px 16px;border-radius:24px;background:rgba(40,25,15,.86);color:#fff;text-align:center;pointer-events:none;opacity:0}
+#recFx .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#ff5a4f;margin-right:8px;vertical-align:middle;animation:recdot 1s ease-in-out infinite alternate}
+@keyframes recdot{from{opacity:1}to{opacity:.25}}
+#recFx .tm{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;vertical-align:middle}
+#recFx .lv{height:6px;margin:12px 4px 10px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
+#recFx .lv i{display:block;height:100%;width:0;background:#ffb27d;border-radius:3px;transition:width .08s linear}
+#recFx .hint{font-size:13px;opacity:.85}
+#recFx.cancel{background:rgba(200,50,40,.92)}
+#recFx.cancel .lv i{background:#fff}
 /* 滑動回覆 */
 .cthread{overflow-x:hidden}
 .cthread .m{position:relative}
@@ -919,7 +943,7 @@ input[type=text]{width:140px;text-align:right}
   <div class="cpanel" id="chatPanel" hidden></div>
   <div class="cacts" id="chatActs" hidden></div>
   <div class="crep" id="chatReply" hidden></div>
-  <div class="cbar"><button class="cemo" id="chatEmo" aria-label="貼圖">😊</button><button class="cact" id="chatAct" aria-label="拍拍打打"></button><textarea id="chatText" rows="1" placeholder="輸入訊息…"></textarea><button class="csend" id="chatSend">傳送</button></div>
+  <div class="cbar"><button class="cemo" id="chatEmo" aria-label="貼圖">😊</button><button class="cact" id="chatAct" aria-label="拍拍打打"></button><textarea id="chatText" rows="1" placeholder="輸入訊息…"></textarea><button class="csend" id="chatSend" hidden>傳送</button><button class="cmic" id="chatMic" aria-label="按住說話"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button></div>
 </section>
 <button class="chattab" id="chatTab" aria-label="聊天室" hidden>💬<span class="dot"></span></button>
 
@@ -2071,7 +2095,7 @@ function chatRender(force){
     return `<button data-cp="${x.link}" class="${x.link === chatSel ? "on" : ""}">${esc(x.nick || x.name)}${un ? '<i class="udot"></i>' : ""}</button>`;
   }).join("") : `<div class="cone">和 ${esc(f.nick || f.name)} 的聊天</div>`;
   const chat = all.filter(x => x.link === f.link).slice(0, 80).reverse();
-  const key = chat.map(x => x.at + x.sticker + (x.pending ? "p" : "") + (x.reply || "")).join("|") + all.length + chatSel + "|" + (f.readAt || 0);
+  const key = chat.map(x => x.at + x.sticker + (x.pending ? "p" : "") + (x.reply || "") + (x.sticker === "voice" ? x.text : "")).join("|") + all.length + chatSel + "|" + (f.readAt || 0);
   if (key !== chatLastKey){
     chatLastKey = key;
     let lastDay = "";
@@ -2079,7 +2103,7 @@ function chatRender(force){
       const d = new Date(x.at), dk = dayKey(d), sep = dk !== lastDay ? `<div class="cday">${dk === dayKey() ? "今天" : `${d.getMonth() + 1}/${d.getDate()}`}</div>` : "";
       lastDay = dk;
       const read = x.mine && !x.pending && x.at <= (f.readAt || 0);
-      return sep + `<div class="m${x.mine ? " mine" : ""}"${x.id && !x.pending ? ` data-id="${x.id}"` : ""}${x.mine && x.id && !x.pending ? ` data-sid="${x.id}"` : ""}><div class="mc">${rqHTML(x, f)}${x.sticker === "txt" ? `<div class="tbub">${esc(x.text)}</div>` : ACT[x.sticker] ? actHTML(x, f.nick || f.name) : x.sticker === "sos" ? sosHTML(x, f.nick || f.name) : stkHTML(x.sticker, x.text)}</div><small class="t${read ? " rd" : ""}">${read ? "已讀<br>" : ""}${tLabel(d.toTimeString().slice(0, 5))}</small></div>`;
+      return sep + `<div class="m${x.mine ? " mine" : ""}"${x.id && !x.pending ? ` data-id="${x.id}"` : ""}${x.mine && x.id && !x.pending ? ` data-sid="${x.id}"` : ""}><div class="mc">${rqHTML(x, f)}${x.sticker === "txt" ? `<div class="tbub">${esc(x.text)}</div>` : ACT[x.sticker] ? actHTML(x, f.nick || f.name) : x.sticker === "sos" ? sosHTML(x, f.nick || f.name) : x.sticker === "voice" ? voiceHTML(x) : stkHTML(x.sticker, x.text)}</div><small class="t${read ? " rd" : ""}">${read ? "已讀<br>" : ""}${tLabel(d.toTimeString().slice(0, 5))}</small></div>`;
     }).join("") : `<div class="cempty">還沒有訊息，傳句話或貼圖跟${esc(f.nick || f.name)}打聲招呼吧！</div>`;
     requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
   }
@@ -2103,6 +2127,187 @@ function chatPanelRender(){
     chatSend(id, text);
   });
 }
+/* ---------- 🎤 語音訊息 ---------- */
+const fmtSec = s => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
+const voiceMetaOf = x => { try{ return JSON.parse(x.text || "{}"); }catch(e){ return {}; } };
+function voiceHTML(x){
+  const m = voiceMetaOf(x), key = x.id || x.localKey || "";
+  const tr = typeof m.t === "string" ? `<div class="vtxt">${esc(m.t)}</div>`
+    : x.id && !x.pending ? `<button class="vto" data-vt="${x.id}">轉文字</button>` : "";
+  return `<div class="vbub" data-v="${key}"><button class="vplay" aria-label="播放語音">▶</button><span class="vbar"><i></i></span><span class="vdur">${fmtSec(m.d || 0)}</span></div>${tr}`;
+}
+// 16kHz 單聲道 WAV（轉文字用，也拿來做解鎖播放用的靜音檔）
+function makeWav(i16, rate){
+  const buf = new ArrayBuffer(44 + i16.length * 2), v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + i16.length * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, i16.length * 2, true);
+  new Int16Array(buf, 44).set(i16);
+  return new Uint8Array(buf);
+}
+const toB64 = u8 => new Promise(res => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.readAsDataURL(new Blob([u8])); });
+const voiceUrls = new Map();   // 語音 id → 音檔網址（聽過就留著，不用重抓）
+async function voiceBlob(sid){
+  const r = await fetch(PUSH_API + "/voice/get", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ id: deviceId(), sid: Number(sid) }) });
+  if (!r.ok) throw new Error("這段語音不見了");
+  return r.blob();
+}
+let vAudio = null, vKey = "", vSilent = "";
+function voiceBar(key, p){ document.querySelectorAll(`.vbub[data-v="${key}"]`).forEach(b => { b.querySelector(".vbar i").style.width = (p * 100) + "%"; b.querySelector(".vplay").textContent = p > 0 && p < 1 && vAudio && !vAudio.paused ? "❚❚" : "▶"; }); }
+async function voicePlay(key){
+  if (!vAudio){
+    vAudio = new Audio(); vAudio.preload = "auto";
+    vAudio.addEventListener("timeupdate", () => { if (vKey && vAudio.duration) voiceBar(vKey, vAudio.currentTime / vAudio.duration); });
+    vAudio.addEventListener("ended", () => { voiceBar(vKey, 0); vKey = ""; });
+    vAudio.addEventListener("pause", () => { if (vKey) voiceBar(vKey, vAudio.duration ? vAudio.currentTime / vAudio.duration : 0); });
+  }
+  if (vKey === key && !vAudio.paused){ vAudio.pause(); return; }
+  if (vKey === key && vAudio.src && vAudio.paused){ vAudio.play().catch(() => {}); voiceBar(key, vAudio.currentTime / (vAudio.duration || 1)); return; }
+  if (vKey) voiceBar(vKey, 0);
+  vKey = key;
+  let url = voiceUrls.get(key);
+  if (!url){
+    // iPhone 規定要在點擊當下開始播放：先播一小段靜音把播放器打開，抓完音檔再接著播
+    if (!vSilent) vSilent = URL.createObjectURL(new Blob([makeWav(new Int16Array(800), 16000)], { type:"audio/wav" }));
+    vAudio.src = vSilent; vAudio.play().catch(() => {});
+    document.querySelectorAll(`.vbub[data-v="${key}"] .vplay`).forEach(b => b.textContent = "…");
+    try{ url = URL.createObjectURL(await voiceBlob(key)); voiceUrls.set(key, url); }
+    catch(e){ showToast(e.message || "語音讀不到，等一下再試", false); voiceBar(key, 0); vKey = ""; return; }
+    if (vKey !== key) return;
+  }
+  vAudio.src = url;
+  vAudio.play().then(() => voiceBar(key, 0.0001)).catch(() => { showToast("播不出來，再點一次試試", false); voiceBar(key, 0); });
+}
+// 一鍵轉文字：伺服器先試原檔，不行就在手機上轉成 16kHz WAV、每 30 秒切一段再送
+async function voiceToText(sid, btn){
+  btn.disabled = true; btn.textContent = "轉文字中…";
+  const done = text => {
+    const x = ((fam && fam.stickers) || []).find(y => String(y.id) === String(sid));
+    if (x){ const m = voiceMetaOf(x); m.t = text; x.text = JSON.stringify(m); }
+    chatLastKey = ""; chatRender(true);
+  };
+  try{
+    let r = await api("/voice/text", { id: deviceId(), sid: Number(sid) });
+    if (r.need === "wav"){
+      let url = voiceUrls.get(String(sid));
+      const blob = url ? await (await fetch(url)).blob() : await voiceBlob(sid);
+      const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+      const raw = await blob.arrayBuffer();
+      const decoded = await new Promise((ok, bad) => { const p = ac.decodeAudioData(raw, ok, bad); if (p && p.then) p.then(ok, bad); });
+      ac.close && ac.close();
+      const len = Math.ceil(decoded.duration * 16000), off = new OfflineAudioContext(1, len, 16000);
+      const node = off.createBufferSource(); node.buffer = decoded; node.connect(off.destination); node.start();
+      const pcm = (await off.startRendering()).getChannelData(0);
+      const chunks = [];
+      for (let i = 0; i < pcm.length; i += 16000 * 30){
+        const part = pcm.subarray(i, Math.min(pcm.length, i + 16000 * 30)), i16 = new Int16Array(part.length);
+        for (let k = 0; k < part.length; k++) i16[k] = Math.max(-1, Math.min(1, part[k])) * 0x7fff;
+        chunks.push(await toB64(makeWav(i16, 16000)));
+      }
+      r = await api("/voice/text", { id: deviceId(), sid: Number(sid), chunks });
+    }
+    done(r.text || "（聽不出說了什麼）");
+  }catch(e){
+    btn.disabled = false; btn.textContent = "轉文字";
+    showToast(String(e.message || "").includes("not found") ? "伺服器還沒更新，暫時不能轉文字" : "轉文字失敗，等一下再試", false);
+  }
+}
+// 傳語音：先顯示在聊天裡，背景上傳
+async function voiceSend(blob, dur){
+  const f = chatPeople().find(x => x.link === chatSel); if (!f) return;
+  const rq = chatReplyTo && chatReplyTo.link === f.link ? chatReplyTo : null;
+  const localKey = "local" + Date.now();
+  voiceUrls.set(localKey, URL.createObjectURL(blob));
+  const item = { link:f.link, sticker:"voice", text: JSON.stringify({ d: dur }), mine:true, at:Date.now(), pending:true, localKey, reply: rq ? rq.id : 0 };
+  if (rq) chatReplySet(null);
+  fam.stickers = [item, ...(fam.stickers || [])];
+  chatRender(true);
+  try{
+    const audio = await toB64(new Uint8Array(await blob.arrayBuffer()));
+    const r = await api("/voice/send", { id: deviceId(), link: f.link, dur, mime: blob.type || "audio/mp4", audio, reply: item.reply });
+    if (r.sid) voiceUrls.set(String(r.sid), voiceUrls.get(localKey));   // 自己剛錄的不用再下載
+    famLoad().then(() => chatRender());
+  }catch(e){
+    fam.stickers = fam.stickers.filter(x => x !== item); chatLastKey = ""; chatRender(true);
+    if (rq) chatReplySet(rq);
+    const why = String(e.message || "");
+    showToast(e instanceof TypeError ? "語音沒傳出去，網路好像怪怪的，再試一次" : why.includes("not found") ? "伺服器還沒更新，暫時不能傳語音" : `語音沒傳出去：${why}`, false);
+  }
+}
+// 按住說話、放開送出、往上滑取消；最長 2 分鐘
+{
+  const mic = $("#chatMic"), MAX = 120;
+  let held = false, rec = null, sy = 0, cancel = false;
+  const fx = () => document.getElementById("recFx");
+  const showFx = () => {
+    let el = fx(); if (el) el.remove();
+    el = document.createElement("div"); el.id = "recFx";
+    el.innerHTML = `<div><span class="dot"></span><span class="tm">0:00</span></div><div class="lv"><i></i></div><div class="hint">放開送出・往上滑取消</div>`;
+    document.body.appendChild(el);
+    el.animate([{ opacity:0, transform:"scale(.95)" }, { opacity:1, transform:"scale(1)" }], { duration:180, easing:"cubic-bezier(0.23, 1, 0.32, 1)", fill:"forwards" });
+  };
+  const hideFx = () => { const el = fx(); if (!el) return; const a = el.animate([{ opacity:1 }, { opacity:0 }], { duration:160, fill:"forwards" }); a.onfinish = () => el.remove(); };
+  const setCancel = c => { cancel = c; const el = fx(); if (!el) return; el.classList.toggle("cancel", c); el.querySelector(".hint").textContent = c ? "放開取消" : "放開送出・往上滑取消"; };
+  async function start(){
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){ showToast("這支手機不支援錄音，請更新 iOS", false); return; }
+    if (!chatPeople().find(x => x.link === chatSel)) return;
+    let stream;
+    try{ stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true } }); }
+    catch(e){ showToast("要允許使用麥克風才能錄音（設定 → 喝水啦 → 麥克風）", false); return; }
+    if (!held){ stream.getTracks().forEach(t => t.stop()); showToast("可以錄音了！按住麥克風說話", false); return; }   // 第一次跳出權限詢問，手指已經放開
+    const mime = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || "";
+    let mr; try{ mr = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 }); }
+    catch(e){ mr = new MediaRecorder(stream); }
+    const parts = [];
+    mr.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+    // 音量條
+    let ac = null, an = null, raf = 0;
+    try{ ac = new (window.AudioContext || window.webkitAudioContext)(); an = ac.createAnalyser(); an.fftSize = 256; ac.createMediaStreamSource(stream).connect(an); }catch(e){}
+    rec = { mr, stream, parts, t0: Date.now(), ac, mime: mr.mimeType || mime || "audio/mp4" };
+    mr.start(250);
+    mic.classList.add("rec"); showFx(); setCancel(false);
+    if (navigator.vibrate) navigator.vibrate(15);
+    const data = an ? new Uint8Array(an.frequencyBinCount) : null;
+    const tick = () => {
+      if (!rec) return;
+      const s = (Date.now() - rec.t0) / 1000, el = fx();
+      if (el){
+        el.querySelector(".tm").textContent = fmtSec(Math.min(MAX, s));
+        if (an){ an.getByteTimeDomainData(data); let pk = 0; for (const v of data) pk = Math.max(pk, Math.abs(v - 128)); el.querySelector(".lv i").style.width = Math.min(100, pk * 1.6) + "%"; }
+      }
+      if (s >= MAX){ stop(true); showToast("最長 2 分鐘，已經幫你送出", false); return; }
+      raf = requestAnimationFrame(tick);
+    };
+    rec.raf = () => cancelAnimationFrame(raf);
+    tick();
+  }
+  function stop(send){
+    const r = rec; rec = null; mic.classList.remove("rec"); hideFx();
+    if (!r) return;
+    r.raf && r.raf();
+    const dur = (Date.now() - r.t0) / 1000;
+    r.mr.onstop = () => {
+      r.stream.getTracks().forEach(t => t.stop()); r.ac && r.ac.close && r.ac.close();
+      if (!send) return;
+      if (dur < 1){ showToast("說太短了，按住久一點", false); return; }
+      voiceSend(new Blob(r.parts, { type: r.mime.split(";")[0] }), Math.min(MAX, Math.round(dur)));
+    };
+    try{ r.mr.stop(); }catch(e){ r.mr.onstop(); }
+  }
+  mic.addEventListener("touchstart", e => { e.preventDefault(); held = true; sy = e.touches[0].clientY; start(); }, { passive:false });
+  mic.addEventListener("touchmove", e => { if (rec) setCancel(sy - e.touches[0].clientY > 80); }, { passive:true });
+  const up = () => { held = false; if (rec) stop(!cancel); };
+  mic.addEventListener("touchend", up); mic.addEventListener("touchcancel", () => { held = false; if (rec) stop(false); });
+  mic.addEventListener("mousedown", e => { held = true; sy = e.clientY; start(); });
+  window.addEventListener("mouseup", () => { if (held){ held = false; if (rec) stop(!cancel); } });
+  window.addEventListener("mousemove", e => { if (rec && held) setCancel(sy - e.clientY > 80); });
+  // 播放、轉文字
+  $("#chatThread").addEventListener("click", e => {
+    const p = e.target.closest(".vplay"); if (p){ voicePlay(p.closest(".vbub").dataset.v); return; }
+    const t = e.target.closest("[data-vt]"); if (t && !t.disabled) voiceToText(t.dataset.vt, t);
+  });
+}
 /* ---------- 滑動回覆 ---------- */
 let chatReplyTo = null;
 // 被回覆那則的簡短內容
@@ -2111,6 +2316,7 @@ function rqText(m){
   if (m.sticker === "txt") return m.text;
   if (ACT[m.sticker]) return `${ACT[m.sticker].v}了一下`;
   if (m.sticker === "sos") return "🆘 緊急求救";
+  if (m.sticker === "voice"){ const v = voiceMetaOf(m); return `🎤 語音 ${fmtSec(v.d || 0)}${v.t ? "：" + v.t : ""}`; }
   return SIGNS.includes(m.sticker) && m.text ? `舉牌：「${m.text}」` : `[貼圖] ${stkLabel(m.sticker, m.text)}`;
 }
 const rqWho = (m, f) => !m ? "" : m.mine ? "你" : (f.nick || f.name);
@@ -2305,7 +2511,7 @@ async function chatSend(sticker, text){
 }
 {
   const ct = $("#chatText");
-  const grow = () => { ct.style.height = "auto"; ct.style.height = Math.min(ct.scrollHeight, 120) + "px"; };
+  const grow = () => { ct.style.height = "auto"; ct.style.height = Math.min(ct.scrollHeight, 120) + "px"; const has = !!ct.value.trim(); $("#chatSend").hidden = !has; $("#chatMic").hidden = has; };
   ct.addEventListener("input", grow);
   ct.addEventListener("focus", () => { $("#chatPanel").hidden = true; $("#chatActs").hidden = true; $("#chatEmo").classList.remove("on"); $("#chatAct").classList.remove("on"); });
   $("#chatSend").addEventListener("click", () => {
@@ -3552,7 +3758,7 @@ function openFamily(){
 function closeFamily(){ $("#family").classList.remove("open"); clearInterval(famTimer); famForm = null; famStkOpen = false; famDot(); render(); }
 function famShowNewStickers(){
   let seen = 0; try{ seen = Number(localStorage.getItem("hoshuila-stk-seen")) || 0; }catch(e){}
-  const got = (fam && fam.stickers || []).filter(x => !x.mine && x.at > seen && !ACT[x.sticker] && x.sticker !== "sos");   // 拍打動作另外播動畫，求救在聊天室
+  const got = (fam && fam.stickers || []).filter(x => !x.mine && x.at > seen && !ACT[x.sticker] && x.sticker !== "sos" && x.sticker !== "voice");   // 拍打動作另外播動畫，求救在聊天室
   if (got.length){
     const x = got[0], f = fam.family.find(y => y.link === x.link);
     stickerPop(x, f ? (f.nick || f.name) : "家人");
