@@ -2005,7 +2005,7 @@ function openChat(){
   chatLastKey = ""; chatRender(true);
   famLoad().then(() => { chatRender(true); chatMarkSeen(); });
   clearInterval(chatTimer);
-  chatTimer = setInterval(() => { if (!document.hidden && $("#chatPage").classList.contains("open")) famLoad().then(() => { chatRender(); chatMarkSeen(); }); }, 10000);
+  chatTimer = setInterval(() => { if (!document.hidden && $("#chatPage").classList.contains("open")) famLoad().then(() => { chatRender(); chatMarkSeen(); }); }, 5000);   // 聊天室開著時每 5 秒更新
 }
 function closeChat(){ $("#chatPage").classList.remove("open"); clearInterval(chatTimer); $("#chatPanel").hidden = true; $("#chatActs").hidden = true; $("#chatText").blur(); chatDot(); }
 function chatMarkSeen(){
