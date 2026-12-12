@@ -1114,7 +1114,7 @@ input[type=text]{width:140px;text-align:right}
       </div>
     </div>
 
-    <div class="sec-title">🧡 需要家人時</div>
+    <div class="sec-title">📢 需要家人時</div>
     <div class="card sosset" id="sosSet">
       <p class="note" style="margin:0">設定好之後，緊急時<b>敲手機背面兩下</b>，就會通知所有家人「你需要他們」（推播通知＋聊天室裡糯糯舉著「快來！」的訊息）。敲下去後你的手機會先跳通知，<b>20 秒內點通知就能取消</b>，誤觸也不怕。</p>
       <div id="sosBody"><p class="note">讀取中…</p></div>
@@ -2320,7 +2320,7 @@ function rqText(m){
   if (!m) return "這則訊息已收回";
   if (m.sticker === "txt") return m.text;
   if (ACT[m.sticker]) return `${ACT[m.sticker].v}了一下`;
-  if (m.sticker === "sos") return m.mine ? "🧡 你呼叫了家人" : "🧡 需要你，快來！";
+  if (m.sticker === "sos") return m.mine ? "📢 你呼叫了家人" : "📢 需要你，快來！";
   if (m.sticker === "voice"){ const v = voiceMetaOf(m); return `🎤 語音 ${fmtSec(v.d || 0)}${v.t ? "：" + zhS(v.t) : ""}`; }
   return SIGNS.includes(m.sticker) && m.text ? `舉牌：「${m.text}」` : `[貼圖] ${stkLabel(m.sticker, m.text)}`;
 }
@@ -2403,12 +2403,12 @@ async function sosSetRender(reset){
       <div class="seg" id="sosLocSeg"><button data-l="1" class="${sosLoc ? "on" : ""}">附上我的位置</button><button data-l="0" class="${sosLoc ? "" : "on"}">不附位置</button></div>
       <p class="note" style="margin:0">${sosLoc ? "家人會收到你當下的地圖位置。" : "只通知家人，不傳位置。"}</p>
       <ol>
-        <li>打開 iPhone 的「<b>捷徑</b>」App，按右上角「＋」新增捷徑，名稱取「🧡快來」。</li>
+        <li>打開 iPhone 的「<b>捷徑</b>」App，按右上角「＋」新增捷徑，名稱取「📢快來」。</li>
         ${sosLoc ? `<li>加入動作，搜尋「<b>位置</b>」，選「<b>取得目前位置</b>」。</li>` : ""}
         <li>再加入動作，搜尋「<b>URL</b>」，選「<b>取得 URL 內容</b>」，把下面這串網址貼進網址欄：<code>${esc(sosUrl())}</code></li>
         ${sosLoc ? `<li>點網址最後的 <b>lat=</b> 後面，從鍵盤上方選「目前位置」，再點它改成「<b>緯度</b>」；接著打上 <b>&amp;lng=</b>，同樣插入「目前位置」改成「<b>經度</b>」。</li>` : ""}
         <li>先按一次捷徑下面的 ▶ 試跑：跳出「允許連接」${sosLoc ? "和「允許使用位置」" : ""}都選「<b>永遠允許</b>」，緊急時才不會卡住。試跑後手機會跳通知，<b>點通知取消</b>，家人就不會收到。</li>
-        <li>到「設定 → 輔助使用 → 觸控 → <b>背面輕點</b> → 點兩下」，選「🧡快來」。</li>
+        <li>到「設定 → 輔助使用 → 觸控 → <b>背面輕點</b> → 點兩下」，選「📢快來」。</li>
       </ol>
       <div class="btnrow"><button class="btn soft" id="sosCopy">複製網址</button><button class="btn soft" id="sosReset" style="color:var(--sub)">換一組呼叫碼</button></div>
       <p class="note" style="margin:8px 0 0;font-size:12px">網址裡有你的呼叫碼，只能用來通知家人。不小心給別人看到的話，按「換一組呼叫碼」，再把新網址貼進捷徑。</p>`;

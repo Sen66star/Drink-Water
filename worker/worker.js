@@ -1180,7 +1180,7 @@ async function sosStart(q, env, ctx, h) {
   const r = await env.DB.prepare("INSERT INTO sos_pending (uid, lat, lng, at, state) VALUES (?, ?, ?, ?, 'wait')").bind(user.id, lat, lng, now).run();
   const pid = r.meta.last_row_id;
   const self = await env.DB.prepare("SELECT * FROM subs WHERE id = ?").bind(user.id).first();
-  if (self) await sendPush(JSON.parse(self.sub), { title: "🧡 20 秒後會通知家人", body: "不是要找家人？點這則通知就會取消", tag: "sos-self", url: `./?from=push&sos_cancel=${pid}` }, env).catch(() => {});
+  if (self) await sendPush(JSON.parse(self.sub), { title: "📢 20 秒後會通知家人", body: "不是要找家人？點這則通知就會取消", tag: "sos-self", url: `./?from=push&sos_cancel=${pid}` }, env).catch(() => {});
   if (ctx) ctx.waitUntil(new Promise(r => setTimeout(r, SOS_WAIT)).then(() => sosDeliver(env, pid)).catch(() => {}));
   return json({ ok: true, wait: SOS_WAIT / 1000 }, 200, h);
 }
@@ -1199,10 +1199,10 @@ async function sosDeliver(env, pid) {
     await env.DB.prepare("INSERT INTO stickers (link, from_id, to_id, sticker, at, text) VALUES (?, ?, ?, 'sos', ?, ?)").bind(l.id, row.uid, other, now, loc).run();
     const sub = await env.DB.prepare("SELECT * FROM subs WHERE id = ?").bind(other).first();
     const nick = (l.a === other ? l.nick_a : l.nick_b) || name;   // 用對方幫他取的暱稱
-    if (sub) { await sendPush(JSON.parse(sub.sub), { title: `🧡 ${nick}需要你，快來！`, body: loc ? "請馬上聯絡，點開可以看位置" : "請馬上聯絡", tag: "sos", url: "./?from=push&chat=sos" }, env).catch(() => {}); n++; }
+    if (sub) { await sendPush(JSON.parse(sub.sub), { title: `📢 ${nick}需要你，快來！`, body: loc ? "請馬上聯絡，點開可以看位置" : "請馬上聯絡", tag: "sos", url: "./?from=push&chat=sos" }, env).catch(() => {}); n++; }
   }
   const self = await env.DB.prepare("SELECT * FROM subs WHERE id = ?").bind(row.uid).first();
-  if (self) await sendPush(JSON.parse(self.sub), { title: "🧡 已通知家人", body: links.length ? `已通知 ${links.length} 位家人` : "你還沒有連結家人，沒有人收到", tag: "sos-self" }, env).catch(() => {});
+  if (self) await sendPush(JSON.parse(self.sub), { title: "📢 已通知家人", body: links.length ? `已通知 ${links.length} 位家人` : "你還沒有連結家人，沒有人收到", tag: "sos-self" }, env).catch(() => {});
 }
 // 每分鐘的定時工作順便補送：等超過 25 秒還沒送出的求救
 async function sosSweep(env) {
