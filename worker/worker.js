@@ -1167,9 +1167,9 @@ async function voiceApi(action, b, env, h) {
 const SOS_WAIT = 20000;   // 敲下去之後等 20 秒才真的送出，這段時間可以取消
 async function sosStart(q, env, ctx, h) {
   const tok = String(q.get("t") || "").trim();
-  if (!/^[a-z0-9]{8,32}$/.test(tok)) return json({ error: "求救碼不對" }, 400, h);
+  if (!/^[a-z0-9]{8,32}$/.test(tok)) return json({ error: "呼叫碼不對" }, 400, h);
   const user = await env.DB.prepare("SELECT * FROM fam_users WHERE sos = ?").bind(tok).first();
-  if (!user) return json({ error: "求救碼不對，請到 App 設定重新複製" }, 404, h);
+  if (!user) return json({ error: "呼叫碼不對，請到 App 設定重新複製網址" }, 404, h);
   const now = Date.now();
   // 2 分鐘內重複敲，只算一次
   const dup = await env.DB.prepare("SELECT id FROM sos_pending WHERE uid = ? AND at > ? AND state != 'cancel' ORDER BY at DESC LIMIT 1").bind(user.id, now - 120000).first();
@@ -1180,7 +1180,7 @@ async function sosStart(q, env, ctx, h) {
   const r = await env.DB.prepare("INSERT INTO sos_pending (uid, lat, lng, at, state) VALUES (?, ?, ?, ?, 'wait')").bind(user.id, lat, lng, now).run();
   const pid = r.meta.last_row_id;
   const self = await env.DB.prepare("SELECT * FROM subs WHERE id = ?").bind(user.id).first();
-  if (self) await sendPush(JSON.parse(self.sub), { title: "🆘 20 秒後會發出求救", body: "不是要求救？點這則通知就會取消", tag: "sos-self", url: `./?from=push&sos_cancel=${pid}` }, env).catch(() => {});
+  if (self) await sendPush(JSON.parse(self.sub), { title: "🧡 20 秒後會通知家人", body: "不是要找家人？點這則通知就會取消", tag: "sos-self", url: `./?from=push&sos_cancel=${pid}` }, env).catch(() => {});
   if (ctx) ctx.waitUntil(new Promise(r => setTimeout(r, SOS_WAIT)).then(() => sosDeliver(env, pid)).catch(() => {}));
   return json({ ok: true, wait: SOS_WAIT / 1000 }, 200, h);
 }
@@ -1199,10 +1199,10 @@ async function sosDeliver(env, pid) {
     await env.DB.prepare("INSERT INTO stickers (link, from_id, to_id, sticker, at, text) VALUES (?, ?, ?, 'sos', ?, ?)").bind(l.id, row.uid, other, now, loc).run();
     const sub = await env.DB.prepare("SELECT * FROM subs WHERE id = ?").bind(other).first();
     const nick = (l.a === other ? l.nick_a : l.nick_b) || name;   // 用對方幫他取的暱稱
-    if (sub) { await sendPush(JSON.parse(sub.sub), { title: `🆘 ${nick}發出緊急求救！`, body: loc ? "點開聊天室看他的位置，請馬上聯絡他" : "請馬上聯絡他", tag: "sos", url: "./?from=push&chat=sos" }, env).catch(() => {}); n++; }
+    if (sub) { await sendPush(JSON.parse(sub.sub), { title: `🧡 ${nick}需要你，快來！`, body: loc ? "請馬上聯絡，點開可以看位置" : "請馬上聯絡", tag: "sos", url: "./?from=push&chat=sos" }, env).catch(() => {}); n++; }
   }
   const self = await env.DB.prepare("SELECT * FROM subs WHERE id = ?").bind(row.uid).first();
-  if (self) await sendPush(JSON.parse(self.sub), { title: "🆘 求救已送出", body: links.length ? `已通知 ${links.length} 位家人` : "你還沒有連結家人，沒有人收到", tag: "sos-self" }, env).catch(() => {});
+  if (self) await sendPush(JSON.parse(self.sub), { title: "🧡 已通知家人", body: links.length ? `已通知 ${links.length} 位家人` : "你還沒有連結家人，沒有人收到", tag: "sos-self" }, env).catch(() => {});
 }
 // 每分鐘的定時工作順便補送：等超過 25 秒還沒送出的求救
 async function sosSweep(env) {
