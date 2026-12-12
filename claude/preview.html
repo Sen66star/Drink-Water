@@ -2069,7 +2069,12 @@ async function chatSend(sticker, text){
   catch(e){
     fam.stickers = fam.stickers.filter(x => x !== item); chatLastKey = ""; chatRender(true);
     if (sticker === "txt"){ $("#chatText").value = text; } else if (SIGNS.includes(sticker)) famSignText = text;
-    showToast(ACT[sticker] ? `沒${ACT[sticker].v}到，網路好像怪怪的，再試一次` : sticker === "txt" ? "訊息沒傳出去，網路好像怪怪的，再試一次" : "貼圖沒傳出去，網路好像怪怪的，再試一次", false);
+    // 連不上才說網路怪怪的；伺服器有回錯誤就照實說
+    const net = e instanceof TypeError, why = String(e.message || "");
+    const what = ACT[sticker] ? `沒${ACT[sticker].v}到` : sticker === "txt" ? "訊息沒傳出去" : "貼圖沒傳出去";
+    showToast(net ? `${what}，網路好像怪怪的，再試一次`
+      : ACT[sticker] && why.includes("沒有這個貼圖") ? "伺服器還沒更新，拍打動作暫時傳不出去"
+      : `${what}：${why}`, false);
   }
 }
 {
