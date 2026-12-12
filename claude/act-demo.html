@@ -49,6 +49,10 @@ p{margin:0 0 16px;font-size:14px;color:#9a7a62}
       <path d="M64 114 q11 -12 22 0"/><path d="M114 114 q11 -12 22 0"/><path d="M88 128 q12 16 24 0 z" fill="#e9827a"/></g>
     <g class="f1" id="f1" fill="none" stroke="#5b3a2c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
       <path d="M62 104 l20 9 l-20 9"/><path d="M138 104 l-20 9 l20 9"/><path d="M89 132 q11 12 22 0" fill="#e9827a"/></g>
+    <!-- f6 拍一下：被摸頭好舒服，眼睛放鬆瞇著、ω 貓咪嘴 -->
+    <g class="f1" id="f6" fill="none" stroke="#5b3a2c" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M63 112 q12 7 24 0"/><path d="M113 112 q12 7 24 0"/>
+      <path d="M88 133 q6 7 12 0 q6 7 12 0"/></g>
     <!-- f3 打一下：委屈哭哭，眼睛閉成線、兩道眼淚流下來、嘴巴往下撇 -->
     <g class="f1" id="f3" fill="none" stroke="#5b3a2c" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
       <path d="M74 118 q-3 10 0 22" stroke="#9fd3f5" stroke-width="7"/><path d="M126 118 q3 10 0 22" stroke="#9fd3f5" stroke-width="7"/>
@@ -141,7 +145,7 @@ function makeArm(layer, kind, px, py){
 let timers = [];
 const at = (ms, fn) => timers.push(setTimeout(fn, ms));
 const K = (list, dur) => list.map(([ms, t, e]) => ({ offset: ms / dur, transform: t, ...(e ? { easing: e } : {}) }));
-const face = n => { ["f0", "f1", "f2", "f3", "f4", "f5"].forEach((id, i) => { $(id).style.opacity = i === n ? 1 : 0; }); };   // 0 平常、1 被打到、2 被捶暈
+const face = n => { ["f0", "f1", "f2", "f3", "f4", "f5", "f6"].forEach((id, i) => { $(id).style.opacity = i === n ? 1 : 0; }); };   // 0 平常、1 被打到、2 被捶暈
 function boom(text, x, y, delay, tilt = -8, hold = 500){
   const b = $("boom");
   at(delay, () => { b.textContent = text; });
@@ -189,10 +193,10 @@ const ACTS = {
     H.forEach((h, n) => {
       swoosh("M214 4 Q206 52 168 74", "M238 18 Q226 64 186 86", h - 110);
       impact(134, 84, [[96,70,84,62],[92,88,78,88],[172,70,184,62],[176,88,190,88]], h);
-      shake(h, 0, 5); at(h, () => face(1));
+      shake(h, 0, 5); at(h, () => face(6));
     });
     boom("拍！", 160, 6, H[0], -10, 200); boom("拍拍～", 150, 2, H[1], 8, 500);
-    at(H[1] + 380, () => face(0));
+   
     $$(".heart").forEach((el, i) => { const x = [92,128,160][i], d = [-14,4,16][i];
       el.animate([{ opacity:0, transform:`translate(${x}px,78px) scale(.6)` }, { opacity:1, transform:`translate(${x + d * .4}px,56px) scale(1.1)`, offset:.25 }, { opacity:0, transform:`translate(${x + d}px,8px) scale(.9)` }],
         { duration:800, delay:H[1] + 160 + i * 90, easing:EO, fill:"both" }); });
@@ -201,12 +205,12 @@ const ACTS = {
   slap(){
     const D = 1300, H = 400, arm = makeArm("armR", "palm", 346, 150);
     arm.animate([{ opacity:1 }, { opacity:1 }], { duration:D, fill:"both" });
-    arm.animate(K([[0,"rotate(62deg)",EO],[220,"rotate(34deg)",EO],[310,"rotate(44deg)",SNAP],[400,"rotate(-3deg)",EO],[450,"rotate(3deg)",EO],[520,"rotate(0deg)",EO],[620,"rotate(0deg)",IO],[900,"rotate(-55deg)"],[D,"rotate(-55deg)"]], D), { duration:D, fill:"both" });
+    arm.animate(K([[0,"rotate(62deg)",EO],[220,"rotate(34deg)",EO],[310,"rotate(44deg)",SNAP],[400,"rotate(-3deg)",EO],[450,"rotate(3deg)",EO],[520,"rotate(0deg)",EO],[620,"rotate(0deg)",IO],[900,"rotate(-80deg)"],[D,"rotate(-80deg)"]], D), { duration:D, fill:"both" });
     $("nuo").animate(K([[0,"translateX(0) rotate(0deg)"],[H,"translateX(0) rotate(0deg)",EO],[H+60,"translateX(-20px) rotate(-16deg) scale(.96,1.02)",EO],[H+260,"translateX(6px) rotate(7deg)",EO],[H+420,"translateX(-2px) rotate(-3deg)",EO],[H+560,"translateX(0) rotate(0deg)"],[D,"translateX(0) rotate(0deg)"]], D), { duration:D });
     hairWig([H], D, 34); cheekPop(["ckR"], [H], D, 1.6);
     swoosh("M250 60 Q240 110 214 140", "M256 86 Q248 130 226 156", H - 110);
     impact(196, 160, [[214,132,226,122],[222,152,238,150],[214,180,226,190],[188,128,192,114]], H);
-    shake(H, -7, 0, 240); at(H, () => face(3)); at(H + 650, () => face(0));
+    shake(H, -7, 0, 240); at(H, () => face(3));
     boom("啪！", 6, 34, H, -12, 600);
     const t = document.querySelector(".tear");
     t.animate([{ opacity:0, transform:"translate(70px,120px) rotate(0deg)" }, { opacity:1, transform:"translate(40px,96px) rotate(-30deg)", offset:.3 }, { opacity:0, transform:"translate(10px,130px) rotate(-60deg)" }], { duration:600, delay:H + 40, easing:EO, fill:"both" });
@@ -220,7 +224,7 @@ const ACTS = {
     hairWig([H], D, 30);
     swoosh("M70 2 Q90 40 118 58", "M50 14 Q74 50 100 70", H - 110);
     impact(130, 82, [[90,72,76,64],[86,92,70,94],[170,72,184,64],[174,92,190,94]], H, 1.3);
-    shake(H, 0, 9, 300); at(H, () => face(2)); at(H + 1300, () => face(0));
+    shake(H, 0, 9, 300); at(H, () => face(2));
     boom("咚！", 150, 0, H, -14, 800);
     $("bump").animate([{ opacity:0, transform:"scale(.6)" }, { opacity:1, transform:"scale(1.2)", offset:.4 }, { opacity:1, transform:"scale(1)", offset:.6 }, { opacity:1, transform:"scale(1)", offset:.9 }, { opacity:0, transform:"scale(1)" }], { duration:1200, delay:H + 120, easing:EO, fill:"both" });
     // 星星繞著頭轉
@@ -239,7 +243,7 @@ const ACTS = {
     $("nuo").animate(K([[0,"translateX(0) rotate(0deg) scale(1,1)"], ...tilt(H[0]), ...tilt(H[1]), [D,"translateX(0) rotate(0deg) scale(1,1)"]], D), { duration:D });
     hairWig(H, D, 18); cheekPop(["ckL"], H, D, 1.4);
     H.forEach(h => { impact(64, 165, [[50,140,42,128],[44,160,30,158],[50,186,42,198],[78,140,82,126]], h, .8); shake(h, 4, 0, 160); at(h, () => face(4)); });
-    at(H[1] + 360, () => face(0));
+   
     boom("戳！", 12, 60, H[0], 10, 200); boom("戳戳！", 4, 56, H[1], -8, 500);
   },
   // 捏一下：兩隻手從兩側下方伸過來，捏住兩邊臉頰往外拉，頭被拉寬再彈回去
@@ -255,7 +259,7 @@ const ACTS = {
     });
     $("nuo").animate(K([[0,"scale(1,1)"],[H,"scale(1,1)",EO],[H+240,"scale(1.22,.9)",EO],[H+380,"scale(1.18,.92)",EO],[H+500,"scale(1.23,.89)",EO],[hold,"scale(1.22,.9)",EO],[hold+90,"scale(.92,1.08)",EO],[hold+220,"scale(1.05,.96)",EO],[hold+340,"scale(.98,1.02)",EO],[hold+440,"scale(1,1)"],[D,"scale(1,1)"]], D), { duration:D });
     hairWig([hold], D, 26); cheekPop(["ckL","ckR"], [H, H + 340], D, 1.35);
-    at(H, () => face(5)); at(hold + 300, () => face(0));
+    at(H, () => face(5));
     boom("捏捏～", 84, 4, H + 80, 6, 700);
     impact(130, 128, [], hold + 60, 1.4); shake(hold + 60, 0, 4, 200);
   }
