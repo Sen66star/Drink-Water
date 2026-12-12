@@ -262,6 +262,9 @@ async function ensureTable(env) {
   // 聊天已讀：各自讀到哪一則（訊息時間）
   try { await env.DB.prepare("ALTER TABLE links ADD COLUMN read_a INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
   try { await env.DB.prepare("ALTER TABLE links ADD COLUMN read_b INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
+  // 🆘 求救碼（只能拿來發求救，不能做別的）和等待中的求救（20 秒內可取消）
+  try { await env.DB.prepare("ALTER TABLE fam_users ADD COLUMN sos TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS sos_pending (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, lat REAL, lng REAL, at INTEGER NOT NULL, state TEXT NOT NULL)").run();
   // 手機裡才有的資料（圖鑑、種子袋、盆栽進度、開花次數、首頁夥伴）的備份，用還原碼可以拿回來
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS backup (id TEXT PRIMARY KEY, data TEXT NOT NULL, updated INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS daylog (uid TEXT NOT NULL, day TEXT NOT NULL, water INTEGER NOT NULL, goal INTEGER NOT NULL, times TEXT NOT NULL, PRIMARY KEY (uid, day))").run();
@@ -291,6 +294,7 @@ function buildMessage(row, s, st, now, kind, pool, withSit) {
 
 async function runSchedule(env) {
   await ensureTable(env);
+  await sosSweep(env).catch(() => {});
   const { results } = await env.DB.prepare("SELECT * FROM subs").all();
   const updates = [];
   const pool = results.length ? await getPool() : null;
@@ -825,6 +829,23 @@ async function familyApi(action, b, env, h) {
     return json({ ok: true }, 200, h);
   }
 
+  // 🆘 求救碼：設定頁拿來做捷徑；reset 換一組新的（舊的立刻失效）
+  if (action === "sostoken" || action === "sosreset") {
+    let tok = user.sos || "";
+    if (!tok || action === "sosreset") {
+      tok = [...crypto.getRandomValues(new Uint8Array(12))].map(x => "abcdefghjkmnpqrstuvwxyz23456789"[x % 31]).join("");
+      await env.DB.prepare("UPDATE fam_users SET sos = ? WHERE id = ?").bind(tok, me).run();
+    }
+    const cnt = await env.DB.prepare("SELECT COUNT(*) AS n FROM links WHERE a = ? OR b = ?").bind(me, me).first();
+    return json({ token: tok, families: (cnt && cnt.n) || 0 }, 200, h);
+  }
+  // 🆘 取消：誤觸時點自己手機上的通知
+  if (action === "soscancel") {
+    const r = await env.DB.prepare("UPDATE sos_pending SET state = 'cancel' WHERE id = ? AND uid = ? AND state = 'wait'").bind(Number(b.pid) || 0, me).run();
+    const row = await env.DB.prepare("SELECT state FROM sos_pending WHERE id = ? AND uid = ?").bind(Number(b.pid) || 0, me).first();
+    return json({ ok: true, cancelled: !!(r.meta && r.meta.changes), state: row ? row.state : "" }, 200, h);
+  }
+
   // 已讀：記下我讀到這位家人的哪一則
   if (action === "read") {
     if (!l) return json({ error: "找不到這位家人" }, 404, h);
@@ -914,10 +935,13 @@ function cleanSettings(s = {}) {
   };
 }
 
-async function handle(req, env) {
+async function handle(req, env, ctx) {
   const h = cors(env, req);
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
-  const path = new URL(req.url).pathname;
+  const url = new URL(req.url), path = url.pathname;
+
+  // 🆘 緊急求救：手機捷徑（敲背面兩下）呼叫，用求救碼辨認身分，GET、POST 都可以
+  if (path === "/sos") { await ensureTable(env); return sosStart(url.searchParams, env, ctx, h); }
 
   if (req.method === "GET" && path === "/vapid") return json({ key: env.VAPID_PUBLIC_KEY }, 200, h);
   if (req.method === "GET" && path === "/") return new Response("喝水啦推播伺服器運作中 💧", { headers: { ...h, "Content-Type": "text/plain; charset=utf-8" } });
@@ -1033,9 +1057,56 @@ async function handle(req, env) {
   return json({ error: "not found" }, 404, h);
 }
 
+/* ---------- 🆘 緊急求救 ---------- */
+const SOS_WAIT = 20000;   // 敲下去之後等 20 秒才真的送出，這段時間可以取消
+async function sosStart(q, env, ctx, h) {
+  const tok = String(q.get("t") || "").trim();
+  if (!/^[a-z0-9]{8,32}$/.test(tok)) return json({ error: "求救碼不對" }, 400, h);
+  const user = await env.DB.prepare("SELECT * FROM fam_users WHERE sos = ?").bind(tok).first();
+  if (!user) return json({ error: "求救碼不對，請到 App 設定重新複製" }, 404, h);
+  const now = Date.now();
+  // 2 分鐘內重複敲，只算一次
+  const dup = await env.DB.prepare("SELECT id FROM sos_pending WHERE uid = ? AND at > ? AND state != 'cancel' ORDER BY at DESC LIMIT 1").bind(user.id, now - 120000).first();
+  if (dup) return json({ ok: true, dup: true }, 200, h);
+  const num = v => { const n = parseFloat(String(v || "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
+  let lat = num(q.get("lat")), lng = num(q.get("lng"));
+  if (lat === null || lng === null || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) { lat = null; lng = null; }
+  const r = await env.DB.prepare("INSERT INTO sos_pending (uid, lat, lng, at, state) VALUES (?, ?, ?, ?, 'wait')").bind(user.id, lat, lng, now).run();
+  const pid = r.meta.last_row_id;
+  const self = await env.DB.prepare("SELECT * FROM subs WHERE id = ?").bind(user.id).first();
+  if (self) await sendPush(JSON.parse(self.sub), { title: "🆘 20 秒後會發出求救", body: "不是要求救？點這則通知就會取消", tag: "sos-self", url: `./?from=push&sos_cancel=${pid}` }, env).catch(() => {});
+  if (ctx) ctx.waitUntil(new Promise(r => setTimeout(r, SOS_WAIT)).then(() => sosDeliver(env, pid)).catch(() => {}));
+  return json({ ok: true, wait: SOS_WAIT / 1000 }, 200, h);
+}
+async function sosDeliver(env, pid) {
+  const row = await env.DB.prepare("SELECT * FROM sos_pending WHERE id = ?").bind(pid).first();
+  if (!row || row.state !== "wait") return;
+  const lock = await env.DB.prepare("UPDATE sos_pending SET state = 'sent' WHERE id = ? AND state = 'wait'").bind(pid).run();
+  if (!lock.meta || !lock.meta.changes) return;   // 已經取消或送過了
+  const user = await env.DB.prepare("SELECT * FROM fam_users WHERE id = ?").bind(row.uid).first();
+  const links = (await env.DB.prepare("SELECT * FROM links WHERE a = ? OR b = ?").bind(row.uid, row.uid).all()).results || [];
+  const now = Date.now(), loc = row.lat !== null && row.lng !== null ? JSON.stringify({ lat: row.lat, lng: row.lng }) : "";
+  const name = (user && user.name) || "家人";
+  let n = 0;
+  for (const l of links) {
+    const other = l.a === row.uid ? l.b : l.a;
+    await env.DB.prepare("INSERT INTO stickers (link, from_id, to_id, sticker, at, text) VALUES (?, ?, ?, 'sos', ?, ?)").bind(l.id, row.uid, other, now, loc).run();
+    const sub = await env.DB.prepare("SELECT * FROM subs WHERE id = ?").bind(other).first();
+    const nick = (l.a === other ? l.nick_a : l.nick_b) || name;   // 用對方幫他取的暱稱
+    if (sub) { await sendPush(JSON.parse(sub.sub), { title: `🆘 ${nick}發出緊急求救！`, body: loc ? "點開聊天室看他的位置，請馬上聯絡他" : "請馬上聯絡他", tag: "sos", url: "./?from=push&chat=sos" }, env).catch(() => {}); n++; }
+  }
+  const self = await env.DB.prepare("SELECT * FROM subs WHERE id = ?").bind(row.uid).first();
+  if (self) await sendPush(JSON.parse(self.sub), { title: "🆘 求救已送出", body: links.length ? `已通知 ${links.length} 位家人` : "你還沒有連結家人，沒有人收到", tag: "sos-self" }, env).catch(() => {});
+}
+// 每分鐘的定時工作順便補送：等超過 25 秒還沒送出的求救
+async function sosSweep(env) {
+  const rows = (await env.DB.prepare("SELECT id FROM sos_pending WHERE state = 'wait' AND at < ?").bind(Date.now() - SOS_WAIT - 5000).all()).results || [];
+  for (const r of rows) await sosDeliver(env, r.id);
+}
+
 export default {
-  async fetch(req, env) {
-    try { return await handle(req, env); }
+  async fetch(req, env, ctx) {
+    try { return await handle(req, env, ctx); }
     catch (e) { return json({ error: String(e && e.message || e) }, 500, cors(env, req)); }
   },
   async scheduled(event, env, ctx) {

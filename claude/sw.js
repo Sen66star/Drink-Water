@@ -1,5 +1,5 @@
 // 喝水啦 service worker：離線快取 + 伺服器推播 + 圖示紅點
-const CACHE = "hoshuila-v66";
+const CACHE = "hoshuila-v67";
 try { importScripts("./opencc-t2cn.js"); } catch (err) {}   // 繁轉簡（只有使用者選簡體時才會用到）
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./opencc-t2cn.js", "./icon-180.png", "./icon-512.png", "./lines.json", "./pets/chick-yellow.webp", "./pets/chick-white.webp", "./pets/chick-white-sleep.webp",
   ...Array.from({ length: 33 }, (_, i) => `./stickers/s${String(i + 1).padStart(2, "0")}.webp`), "./stickers/c01.webp", "./stickers/c02.webp", "./stickers/c03.webp", "./stickers/c04.webp"];
@@ -82,7 +82,7 @@ function showPush(d) {
       badge: "icon-180.png",
       tag: d.tag || "drink",
       renotify: true,
-      data: { url: "./" }
+      data: { url: d.url || "./?from=push" }
     })
   ];
   // 主畫面圖示右上角的紅色數字：還欠幾杯
@@ -100,8 +100,10 @@ self.addEventListener("notificationclick", e => {
   e.notification.close();
   e.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
-      for (const c of list) if ("focus" in c) return c.focus();
-      return clients.openWindow("./?from=push");   // 點通知打開時跳過開場動畫
+      const url = (e.notification.data && e.notification.data.url) || "./?from=push";
+      // App 開著：把網址交給畫面處理（例如取消求救、打開聊天室），再切回來
+      for (const c of list) if ("focus" in c){ c.postMessage({ type: "open", url }); return c.focus(); }
+      return clients.openWindow(url);   // 點通知打開時跳過開場動畫
     })
   );
 });

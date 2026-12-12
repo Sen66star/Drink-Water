@@ -452,6 +452,17 @@ input[type="time"][hidden]{display:none}
 .tbub{max-width:72%;padding:8px 12px;border-radius:16px 16px 16px 4px;background:#f3ece4;color:var(--f-ink);font-size:15px;line-height:1.45;white-space:pre-wrap;word-break:break-word;text-align:left}
 .chat .m.mine .tbub{background:#d9f0dc;border-radius:16px 16px 4px 16px}
 .tbub.big{max-width:none;font-size:18px;padding:14px 18px;border-radius:18px;margin:0 auto 6px;max-height:50vh;overflow:auto}
+/* 🆘 緊急求救 */
+.sosbub{display:flex;flex-direction:column;gap:6px;max-width:240px;padding:10px 14px;border-radius:16px;background:#e2463b;color:#fff;box-shadow:0 4px 12px rgba(226,70,59,.3)}
+.sosbub b{font-size:17px}
+.sosbub span{font-size:13px;opacity:.92}
+.sosbub a{align-self:flex-start;background:#fff;color:#c7362c;font-weight:800;font-size:14px;padding:6px 12px;border-radius:999px;text-decoration:none}
+.sosset ol{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.65;color:var(--ink)}
+.sosset ol li{margin-bottom:4px}
+.sosset code{display:block;margin:4px 0;padding:8px 10px;border-radius:10px;background:#f4f7fa;font-size:12px;word-break:break-all;color:#365}
+.sosset .seg{margin:10px 0}
+.sosset .btnrow{display:flex;gap:8px;margin-top:8px}
+.sosset .btnrow .btn{flex:1;margin:0}
 /* 已讀、收回 */
 .cthread .m .t.rd{text-align:right;line-height:1.25}
 .cthread .m.mine[data-sid]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -1056,6 +1067,12 @@ input[type=text]{width:140px;text-align:right}
         <button class="btn soft" id="testBtn">傳一則測試通知</button>
         <button class="btn soft" id="pushOffBtn" style="color:var(--sub)">關閉推播</button>
       </div>
+    </div>
+
+    <div class="sec-title">🆘 緊急求救</div>
+    <div class="card sosset" id="sosSet">
+      <p class="note" style="margin:0">設定好之後，緊急時<b>敲手機背面兩下</b>，就會傳 🆘 給所有家人（推播通知＋聊天室紅色訊息）。敲下去後你的手機會先跳通知，<b>20 秒內點通知就能取消</b>，誤觸也不怕。</p>
+      <div id="sosBody"><p class="note">讀取中…</p></div>
     </div>
 
     <div class="sec-title">還原舊資料</div>
@@ -2043,7 +2060,7 @@ function chatRender(force){
       const d = new Date(x.at), dk = dayKey(d), sep = dk !== lastDay ? `<div class="cday">${dk === dayKey() ? "今天" : `${d.getMonth() + 1}/${d.getDate()}`}</div>` : "";
       lastDay = dk;
       const read = x.mine && !x.pending && x.at <= (f.readAt || 0);
-      return sep + `<div class="m${x.mine ? " mine" : ""}"${x.mine && x.id && !x.pending ? ` data-sid="${x.id}"` : ""}>${x.sticker === "txt" ? `<div class="tbub">${esc(x.text)}</div>` : ACT[x.sticker] ? actHTML(x, f.nick || f.name) : stkHTML(x.sticker, x.text)}<small class="t${read ? " rd" : ""}">${read ? "已讀<br>" : ""}${tLabel(d.toTimeString().slice(0, 5))}</small></div>`;
+      return sep + `<div class="m${x.mine ? " mine" : ""}"${x.mine && x.id && !x.pending ? ` data-sid="${x.id}"` : ""}>${x.sticker === "txt" ? `<div class="tbub">${esc(x.text)}</div>` : ACT[x.sticker] ? actHTML(x, f.nick || f.name) : x.sticker === "sos" ? sosHTML(x, f.nick || f.name) : stkHTML(x.sticker, x.text)}<small class="t${read ? " rd" : ""}">${read ? "已讀<br>" : ""}${tLabel(d.toTimeString().slice(0, 5))}</small></div>`;
     }).join("") : `<div class="cempty">還沒有訊息，傳句話或貼圖跟${esc(f.nick || f.name)}打聲招呼吧！</div>`;
     requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
   }
@@ -2067,6 +2084,61 @@ function chatPanelRender(){
     chatSend(id, text);
   });
 }
+/* ---------- 🆘 緊急求救 ---------- */
+let sosToken = "", sosLoc = true;
+try{ sosLoc = localStorage.getItem("hoshuila-sos-loc") !== "0"; }catch(e){}
+const sosUrl = () => `${PUSH_API}/sos?t=${sosToken}${sosLoc ? "&lat=" : ""}`;
+async function sosSetRender(reset){
+  const box = $("#sosBody"); if (!box) return;
+  try{
+    const r = await api(reset ? "/family/sosreset" : "/family/sostoken", { id: deviceId() });
+    sosToken = r.token;
+    box.innerHTML = `
+      ${r.families ? "" : `<p class="note" style="color:#c7362c">你還沒有連結家人，求救時沒有人會收到。先到「家園」邀請家人吧。</p>`}
+      <div class="seg" id="sosLocSeg"><button data-l="1" class="${sosLoc ? "on" : ""}">附上我的位置</button><button data-l="0" class="${sosLoc ? "" : "on"}">不附位置</button></div>
+      <p class="note" style="margin:0">${sosLoc ? "家人會收到你求救當下的地圖位置。" : "只傳 🆘，不傳位置。"}</p>
+      <ol>
+        <li>打開 iPhone 的「<b>捷徑</b>」App，按右上角「＋」新增捷徑，名稱取「🆘求救」。</li>
+        ${sosLoc ? `<li>加入動作，搜尋「<b>位置</b>」，選「<b>取得目前位置</b>」。</li>` : ""}
+        <li>再加入動作，搜尋「<b>URL</b>」，選「<b>取得 URL 內容</b>」，把下面這串網址貼進網址欄：<code>${esc(sosUrl())}</code></li>
+        ${sosLoc ? `<li>點網址最後的 <b>lat=</b> 後面，從鍵盤上方選「目前位置」，再點它改成「<b>緯度</b>」；接著打上 <b>&amp;lng=</b>，同樣插入「目前位置」改成「<b>經度</b>」。</li>` : ""}
+        <li>先按一次捷徑下面的 ▶ 試跑：跳出「允許連接」${sosLoc ? "和「允許使用位置」" : ""}都選「<b>永遠允許</b>」，緊急時才不會卡住。試跑後手機會跳通知，<b>點通知取消</b>，家人就不會收到。</li>
+        <li>到「設定 → 輔助使用 → 觸控 → <b>背面輕點</b> → 點兩下」，選「🆘求救」。</li>
+      </ol>
+      <div class="btnrow"><button class="btn soft" id="sosCopy">複製網址</button><button class="btn soft" id="sosReset" style="color:var(--sub)">換一組求救碼</button></div>
+      <p class="note" style="margin:8px 0 0;font-size:12px">網址裡有你的求救碼，只能用來發求救。不小心給別人看到的話，按「換一組求救碼」，再把新網址貼進捷徑。</p>`;
+    box.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { sosLoc = b.dataset.l === "1"; try{ localStorage.setItem("hoshuila-sos-loc", sosLoc ? "1" : "0"); }catch(e){} sosSetRender(); });
+    $("#sosCopy").onclick = async () => { try{ await navigator.clipboard.writeText(sosUrl()); showToast("網址複製好了，到捷徑貼上", false); }catch(e){ showToast("複製失敗，請長按上面的網址自己複製", false); } };
+    $("#sosReset").onclick = () => { if (confirm("換一組新的求救碼？舊的捷徑會失效，要把新網址重新貼進捷徑。")) sosSetRender(true); };
+  }catch(e){
+    box.innerHTML = String(e.message || "").includes("名字")
+      ? `<p class="note" style="color:#c7362c">要先到「家園」填你的名字、連結家人，才能設定求救。</p>`
+      : `<p class="note">讀不到求救設定（${esc(String(e.message || "網路怪怪的"))}），等一下再打開設定試試。</p>`;
+  }
+}
+// 誤觸取消：點自己手機上的通知打開 App
+async function sosCancel(pid){
+  try{
+    const r = await api("/family/soscancel", { id: deviceId(), pid });
+    showToast(r.cancelled ? "已取消求救，家人不會收到 👍" : r.state === "sent" ? "來不及了，求救已經送出，記得跟家人說一聲沒事" : "這次求救已經取消過了", false);
+  }catch(e){ showToast("取消失敗，快打給家人說沒事", false); }
+}
+// 家人收到求救推播，點開直接到聊天室那位家人
+async function sosOpenChat(){
+  await famLoad();
+  const s = ((fam && fam.stickers) || []).filter(x => x.sticker === "sos" && !x.mine).sort((a, b) => b.at - a.at)[0];
+  if (s) chatSel = s.link;
+  openChat();
+}
+function openFromUrl(q){
+  if (q.get("sos_cancel")) sosCancel(Number(q.get("sos_cancel")));
+  if (q.get("chat") === "sos") sosOpenChat();
+}
+const sosHTML = (x, name) => {
+  let loc = null; try{ loc = x.text ? JSON.parse(x.text) : null; }catch(e){}
+  const map = loc ? `https://maps.apple.com/?ll=${loc.lat},${loc.lng}&q=${encodeURIComponent((x.mine ? "我" : name) + "的求救位置")}` : "";
+  return `<div class="sosbub"><b>🆘 ${x.mine ? "你發出了緊急求救" : esc(name) + "發出緊急求救！"}</b><span>${x.mine ? "已通知家人" : "請馬上聯絡"}</span>${map ? `<a href="${map}" target="_blank" rel="noopener">📍 看位置</a>` : ""}</div>`;
+};
 /* ---------- 已讀、收回 ---------- */
 // 已讀：聊天室開著、正在看這位家人時，把讀到的最後一則告訴伺服器
 const chatReadSent = {};
@@ -2813,7 +2885,7 @@ function showReminder(main, tail, tag){
 }
 
 /* ================== 設定頁 ================== */
-function openSettings(){ fillSettings(); upgradeTimes(); $("#settings").classList.add("open"); showVer(); $("#myCode").textContent = "你現在的還原碼：" + deviceId(); }
+function openSettings(){ fillSettings(); upgradeTimes(); $("#settings").classList.add("open"); showVer(); $("#myCode").textContent = "你現在的還原碼：" + deviceId(); sosSetRender(); }
 // 設定最下面顯示目前用的是哪一版（排查「改了卻沒更新」用）
 function showVer(){
   const sw = navigator.serviceWorker, el = $("#appVer");
@@ -3383,7 +3455,7 @@ function openFamily(){
 function closeFamily(){ $("#family").classList.remove("open"); clearInterval(famTimer); famForm = null; famStkOpen = false; famDot(); render(); }
 function famShowNewStickers(){
   let seen = 0; try{ seen = Number(localStorage.getItem("hoshuila-stk-seen")) || 0; }catch(e){}
-  const got = (fam && fam.stickers || []).filter(x => !x.mine && x.at > seen && !ACT[x.sticker]);   // 拍打動作另外播動畫
+  const got = (fam && fam.stickers || []).filter(x => !x.mine && x.at > seen && !ACT[x.sticker] && x.sticker !== "sos");   // 拍打動作另外播動畫，求救在聊天室
   if (got.length){
     const x = got[0], f = fam.family.find(y => y.link === x.link);
     stickerPop(x, f ? (f.nick || f.name) : "家人");
@@ -3685,6 +3757,7 @@ function famBind(f){
   B("#famSummary", async e => { if (e.target.value && await famCall("profile", { name:"", summary:e.target.value }, "已更新摘要時間")) famLoad(); }, "change");
 }
 // 邀請連結：在 Safari 打開時顯示說明；在主畫面 App 裡打開就直接帶入邀請碼
+setTimeout(() => { try{ const q = new URLSearchParams(location.search); if (q.get("sos_cancel") || q.get("chat")){ openFromUrl(q); history.replaceState(null, "", location.pathname + "?from=push"); } }catch(e){} }, 0);   // 從通知打開（取消求救、看求救）
 const INVITE_CODE = (() => { try{ return (new URLSearchParams(location.search).get("invite") || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }catch(e){ return ""; } })();
 async function showInviteLanding(){
   if (!INVITE_CODE) return;
@@ -4093,6 +4166,7 @@ if (!PREVIEW && "serviceWorker" in navigator && location.protocol.startsWith("ht
   navigator.serviceWorker.register("sw.js").then(r => { swReg = r; r.update().catch(()=>{}); }).catch(()=>{});
   // App 開著時收到推播：讓植物和橫幅也一起叫
   navigator.serviceWorker.addEventListener("message", e => {
+    if (e.data && e.data.type === "open" && e.data.url){ try{ openFromUrl(new URL(e.data.url, location.href).searchParams); }catch(err){} return; }
     if (!e.data || e.data.type !== "push" || !e.data.body) return;
     famLoad().then(() => { if ($("#family").classList.contains("open")) famShowNewStickers(); });
     say(e.data.body);
