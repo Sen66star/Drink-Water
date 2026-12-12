@@ -484,6 +484,7 @@ async function generateLines(env, name, plant) {
 /* ================== 家園（家人提醒） ================== */
 const FAM_MAX = 5, ASSIGN_MAX = 6;
 // 貼圖代號 → 通知裡顯示的文字（要跟網頁的 STICKERS 一致）
+const ACTS = { a_pat:"拍了你一下 🫳", a_hit:"打了你一下 🫲", a_pound:"捶了你一下 👊", a_poke:"戳了你一下 👉", a_pinch:"捏了你一下 🤏" };   // 聊天室拍打動作（不發推播，對方打開 App 時播動畫）
 const SIGNS = ["c01", "c02", "c03", "c04"];   // 舉牌子貼圖（字由使用者自己打）
 const STICKERS = { s01:"早安 🌅", s02:"晚安 🌙", s03:"想你 🥺", s04:"愛你 ❤️", s05:"抱抱 🤗", s06:"加油 💪", s07:"辛苦了 🍵", s08:"謝謝 🙏", s09:"哈哈哈 😂", s10:"讚 👍",
   s11:"吃飯沒 🍚", s12:"多喝水 💧", s13:"早點睡 😴", s14:"收到 🫡", s15:"OK 👌", s16:"哭哭 😭", s17:"生氣氣 😤", s18:"在嗎？ 👀", s19:"出門小心 ☂️", s20:"到家了 🏠",
@@ -796,13 +797,17 @@ async function familyApi(action, b, env, h) {
   // 傳貼圖或文字訊息：只要是家人都可以，每人每小時最多 200 則
   if (action === "sticker") {
     if (!l) return json({ error: "找不到這位家人" }, 404, h);
-    const sid = String(b.sticker || ""), isSign = SIGNS.includes(sid), isTxt = sid === "txt";
+    const sid = String(b.sticker || ""), isSign = SIGNS.includes(sid), isTxt = sid === "txt", isAct = !!ACTS[sid];
     const text = isSign ? Array.from(String(b.text || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim()).slice(0, 8).join("")
       : isTxt ? Array.from(String(b.text || "").replace(/\r/g, "").trim()).slice(0, 2000).join("") : "";   // 純文字訊息：上限 2000 字只是防灌爆
-    const st = isSign ? (text ? `「${text}」` : "") : isTxt ? text : STICKERS[sid];
+    const st = isSign ? (text ? `「${text}」` : "") : isTxt ? text : isAct ? ACTS[sid] : STICKERS[sid];
     if (!st) return json({ error: isSign ? "牌子上要寫字喔" : isTxt ? "訊息是空的" : "沒有這個貼圖" }, 400, h);
     const n = (await env.DB.prepare("SELECT COUNT(*) AS n FROM stickers WHERE from_id = ? AND at > ?").bind(me, now - 3600000).first()).n;
     if (n >= 200) return json({ error: "傳太多了，休息一下再傳" }, 429, h);
+    if (isAct){   // 防連按：同一個動作 10 秒內只算一次
+      const dup = await env.DB.prepare("SELECT 1 FROM stickers WHERE from_id = ? AND link = ? AND sticker = ? AND at > ? LIMIT 1").bind(me, l.id, sid, now - 10000).first();
+      if (dup) return json({ ok: true, dup: true }, 200, h);
+    }
     const to = otherOf(l, me);
     await env.DB.batch([
       env.DB.prepare("INSERT INTO stickers (link, from_id, to_id, sticker, at, text) VALUES (?, ?, ?, ?, ?, ?)").bind(l.id, me, to, sid, now, text),
@@ -811,7 +816,7 @@ async function familyApi(action, b, env, h) {
     const row = await env.DB.prepare("SELECT * FROM subs WHERE id = ?").bind(to).first();
     const who = myNickFor(l, to) || user.name;
     const short = Array.from(st.replace(/\s+/g, " ")).slice(0, 80).join("") + (Array.from(st).length > 80 ? "…" : "");
-    if (row) await sendPush(JSON.parse(row.sub), { title: isTxt ? `${who}：${short}` : `${who}傳了貼圖：${st}`, body: "", tag: "sticker" }, env).catch(() => {});
+    if (row && !isAct) await sendPush(JSON.parse(row.sub), { title: isTxt ? `${who}：${short}` : `${who}傳了貼圖：${st}`, body: "", tag: "sticker" }, env).catch(() => {});
     return json({ ok: true }, 200, h);
   }
 

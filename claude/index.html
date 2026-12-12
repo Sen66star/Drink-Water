@@ -452,6 +452,22 @@ input[type="time"][hidden]{display:none}
 .tbub{max-width:72%;padding:8px 12px;border-radius:16px 16px 16px 4px;background:#f3ece4;color:var(--f-ink);font-size:15px;line-height:1.45;white-space:pre-wrap;word-break:break-word;text-align:left}
 .chat .m.mine .tbub{background:#d9f0dc;border-radius:16px 16px 4px 16px}
 .tbub.big{max-width:none;font-size:18px;padding:14px 18px;border-radius:18px;margin:0 auto 6px;max-height:50vh;overflow:auto}
+/* 拍打動作：聊天室按鈕、訊息、動畫 */
+.cpanel .acts{display:flex;gap:6px;padding:2px 2px 10px;margin-bottom:8px;border-bottom:1px dashed #eadbc9}
+.cpanel .acts button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;font:inherit;font-size:12px;color:var(--f-ink);background:#fff7ef;border:1.5px solid #f0dfcc;border-radius:14px;padding:6px 0 5px;cursor:pointer;transition:transform .12s cubic-bezier(.23,1,.32,1)}
+.cpanel .acts button:active{transform:scale(.95)}
+.cpanel .acts b{font-size:24px;line-height:1.15;font-weight:normal}
+.abub{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#fff1e0;border:1.5px dashed #efc49b;color:#8a5a3a;font-size:14px;line-height:1.3}
+.abub b{font-size:18px;font-weight:normal}
+#actFx{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(60,35,20,.30);opacity:0;-webkit-tap-highlight-color:transparent}
+#actFx .stage{position:relative;width:220px;height:220px}
+#actFx .nuo{position:absolute;inset:20px;transform-origin:50% 88%}
+#actFx .nuo svg{width:100%;height:100%;display:block;overflow:visible}
+#actFx .f1{opacity:0}
+#actFx .hand{position:absolute;left:50%;top:50%;width:80px;height:80px;margin:-40px 0 0 -40px;font-size:68px;line-height:80px;text-align:center;opacity:0}
+#actFx .boom{position:absolute;left:50%;top:50%;width:160px;height:44px;margin:-22px 0 0 -80px;text-align:center;line-height:44px;font-size:32px;font-weight:900;color:#e2553f;white-space:nowrap;opacity:0;text-shadow:2px 2px 0 #fff,-2px 2px 0 #fff,2px -2px 0 #fff,-2px -2px 0 #fff,0 4px 8px rgba(90,40,20,.25)}
+#actFx .spark{position:absolute;left:50%;top:38%;width:30px;height:30px;margin:-15px 0 0 -15px;font-size:22px;line-height:30px;text-align:center;opacity:0}
+#actFx .cap{margin-top:14px;max-width:86vw;background:#fffaf3;color:#5a3a2a;font-size:17px;padding:10px 18px;border-radius:999px;box-shadow:0 6px 18px rgba(90,58,42,.18);opacity:0}
 .chatbar{display:flex;gap:8px;align-items:flex-end;margin:10px 0 4px}
 .chatbar textarea{flex:1;resize:none;border:1.5px solid #f0d9bf;border-radius:18px;padding:9px 14px;font-size:16px;line-height:1.35;font-family:inherit;background:#fff;max-height:140px;box-sizing:border-box}
 .chatbar button{flex:none;border:0;border-radius:18px;padding:10px 16px;font-weight:800;font-size:15px;background:var(--f-accent, #d9703c);color:#fff}
@@ -2000,7 +2016,7 @@ function chatRender(force){
     box.innerHTML = chat.length ? chat.map(x => {
       const d = new Date(x.at), dk = dayKey(d), sep = dk !== lastDay ? `<div class="cday">${dk === dayKey() ? "今天" : `${d.getMonth() + 1}/${d.getDate()}`}</div>` : "";
       lastDay = dk;
-      return sep + `<div class="m${x.mine ? " mine" : ""}">${x.sticker === "txt" ? `<div class="tbub">${esc(x.text)}</div>` : stkHTML(x.sticker, x.text)}<small class="t">${tLabel(d.toTimeString().slice(0, 5))}</small></div>`;
+      return sep + `<div class="m${x.mine ? " mine" : ""}">${x.sticker === "txt" ? `<div class="tbub">${esc(x.text)}</div>` : ACT[x.sticker] ? actHTML(x, f.nick || f.name) : stkHTML(x.sticker, x.text)}<small class="t">${tLabel(d.toTimeString().slice(0, 5))}</small></div>`;
     }).join("") : `<div class="cempty">還沒有訊息，傳句話或貼圖跟${esc(f.nick || f.name)}打聲招呼吧！</div>`;
     requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
   }
@@ -2008,7 +2024,7 @@ function chatRender(force){
 }
 function chatPanelRender(){
   const pn = $("#chatPanel");
-  pn.innerHTML = `<div class="signbox"><input id="signText" maxlength="${SIGN_MAX}" placeholder="✏️ 打字讓糯糯舉牌子（${SIGN_MAX} 字內）" value="${esc(famSignText)}" autocomplete="off">
+  pn.innerHTML = `<div class="acts">${ACTS.map(([id, v, e]) => `<button data-act="${id}"><b>${e}</b>${v}一下</button>`).join("")}</div><div class="signbox"><input id="signText" maxlength="${SIGN_MAX}" placeholder="✏️ 打字讓糯糯舉牌子（${SIGN_MAX} 字內）" value="${esc(famSignText)}" autocomplete="off">
       <div class="stkgrid signs">${SIGNS.map(id => `<button data-cstk="${id}" aria-label="舉牌子">${stkHTML(id, famSignText || "打字")}</button>`).join("")}</div></div>
     <div class="stkgrid">${STICKERS.map(([id]) => `<button data-cstk="${id}" aria-label="${STK[id].label}">${stkHTML(id)}</button>`).join("")}</div>`;
   const si = $("#signText");
@@ -2016,6 +2032,7 @@ function chatPanelRender(){
     famSignText = Array.from(si.value).slice(0, SIGN_MAX).join("");
     pn.querySelectorAll(".signs .sign").forEach(x => { x.innerHTML = signSVG(famSignText || "打字"); });
   };
+  pn.querySelectorAll("[data-act]").forEach(b => b.onclick = () => actSend(b.dataset.act));
   pn.querySelectorAll("[data-cstk]").forEach(b => b.onclick = () => {
     const id = b.dataset.cstk, text = SIGNS.includes(id) ? famSignText.trim() : "";
     if (SIGNS.includes(id) && !text){ si.focus(); showToast("先在上面打字，再選要舉哪一張牌子", false); return; }
@@ -2034,7 +2051,7 @@ async function chatSend(sticker, text){
   catch(e){
     fam.stickers = fam.stickers.filter(x => x !== item); chatLastKey = ""; chatRender(true);
     if (sticker === "txt"){ $("#chatText").value = text; } else if (SIGNS.includes(sticker)) famSignText = text;
-    showToast(sticker === "txt" ? "訊息沒傳出去，網路好像怪怪的，再試一次" : "貼圖沒傳出去，網路好像怪怪的，再試一次", false);
+    showToast(ACT[sticker] ? `沒${ACT[sticker].v}到，網路好像怪怪的，再試一次` : sticker === "txt" ? "訊息沒傳出去，網路好像怪怪的，再試一次" : "貼圖沒傳出去，網路好像怪怪的，再試一次", false);
   }
 }
 {
@@ -2934,6 +2951,127 @@ const STICKERS = [
 const STK = Object.fromEntries(STICKERS.map(([id, label, emo]) => [id, { label, emo }]));
 // 舉牌子貼圖：糯糯舉著空白牌子，牌子上印使用者自己打的字
 const SIGNS = ["c01","c02","c03","c04"], SIGN_MAX = 8;
+/* ---------- 拍打動作：拍一下、打一下、捶一下、戳一下、捏一下 ---------- */
+// [id, 動詞, 手, 狀聲詞]（手的 emoji 需要 iOS 15.4 以上；推播本來就要 16.4，所以一定看得到）
+const ACTS = [["a_pat","拍","🫳","拍拍～"],["a_hit","打","🫲","啪！"],["a_pound","捶","👊","咚！"],["a_poke","戳","👉","戳戳！"],["a_pinch","捏","🤏","捏捏～"]];
+const ACT = Object.fromEntries(ACTS.map(([id, v, e, s]) => [id, { v, e, s }]));
+const actText = (x, name) => x.mine ? `你${ACT[x.sticker].v}了${name}一下` : `${name}${ACT[x.sticker].v}了你一下`;
+const actHTML = (x, name) => `<div class="abub"><b>${ACT[x.sticker].e}</b>${esc(actText(x, name))}</div>`;
+// 糯糯的頭（f0 平常的臉，f1 被打到的臉）
+const NUO_SVG = `<svg viewBox="0 0 200 200" aria-hidden="true">
+  <path d="M100 47 C97 30 104 17 119 18 C112 22 108 30 111 38" fill="none" stroke="#5b3a2c" stroke-width="6" stroke-linecap="round"/>
+  <path d="M30 158 C22 108 46 48 100 46 C154 48 178 108 170 158 C168 171 158 178 145 178 L55 178 C42 178 32 171 30 158 Z" fill="#fff5ec" stroke="#5b3a2c" stroke-width="6" stroke-linejoin="round"/>
+  <ellipse cx="60" cy="132" rx="15" ry="9" fill="#f6b1ac" opacity=".85"/><ellipse cx="140" cy="132" rx="15" ry="9" fill="#f6b1ac" opacity=".85"/>
+  <g class="f0" fill="none" stroke="#5b3a2c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M64 114 q11 -12 22 0"/><path d="M114 114 q11 -12 22 0"/>
+    <path d="M88 128 q12 16 24 0 z" fill="#e9827a"/></g>
+  <g class="f1" fill="none" stroke="#5b3a2c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M64 104 l19 10 l-19 10"/><path d="M136 104 l-19 10 l19 10"/>
+    <path d="M84 140 q5 -7 10 0 q5 7 10 0 q5 -7 10 0 q5 7 10 0"/></g>
+</svg>`;
+// 每個動作的手怎麼動、頭怎麼縮（WAAPI，只動 transform/opacity）；hit 是打到的時間點（ms）
+const EO = "cubic-bezier(0.23, 1, 0.32, 1)";
+const T = (x, y, s = "") => `translate(${x}px, ${y}px) ${s}`;
+const ACT_FX = {
+  a_pat: { dur:1000, hit:[250, 550], boom:[64, -96],
+    hands:[[ {o:0,t:T(0,-160),a:0},{o:.25,t:T(0,-82),a:1},{o:.4,t:T(0,-112),a:1},{o:.55,t:T(0,-82),a:1},{o:.8,t:T(0,-120),a:1},{o:1,t:T(0,-150),a:0} ]],
+    head:[ {o:0,t:"scale(1,1)"},{o:.25,t:"scale(1,1)"},{o:.3,t:"scale(1.08,.88)"},{o:.42,t:"scale(1,1)"},{o:.55,t:"scale(1,1)"},{o:.6,t:"scale(1.08,.88)"},{o:.75,t:"scale(1,1)"},{o:1,t:"scale(1,1)"} ] },
+  a_hit: { dur:900, hit:[270], boom:[66, -64],
+    hands:[[ {o:0,t:T(170,6),a:0},{o:.3,t:T(64,10),a:1},{o:.45,t:T(80,10),a:1},{o:1,t:T(170,6),a:0} ]],
+    head:[ {o:0,t:"rotate(0deg)"},{o:.3,t:"rotate(0deg)"},{o:.38,t:"translateX(-16px) rotate(-14deg)"},{o:.55,t:"translateX(4px) rotate(6deg)"},{o:.7,t:"rotate(-3deg)"},{o:1,t:"rotate(0deg)"} ] },
+  a_pound: { dur:950, hit:[290], boom:[66, -98], shake:true,
+    hands:[[ {o:0,t:T(0,-200,"scale(1.1)"),a:0},{o:.3,t:T(0,-74,"scale(1)"),a:1},{o:.45,t:T(0,-104,"scale(1)"),a:1},{o:1,t:T(0,-200,"scale(1.1)"),a:0} ]],
+    head:[ {o:0,t:"scale(1,1)"},{o:.3,t:"scale(1,1)"},{o:.37,t:"scale(1.2,.72)"},{o:.52,t:"scale(.94,1.08)"},{o:.66,t:"scale(1.03,.97)"},{o:1,t:"scale(1,1)"} ] },
+  a_poke: { dur:1000, hit:[300, 560], boom:[-66, -64],
+    hands:[[ {o:0,t:T(-170,22),a:0},{o:.3,t:T(-64,22),a:1},{o:.42,t:T(-86,22),a:1},{o:.56,t:T(-64,22),a:1},{o:.7,t:T(-90,22),a:1},{o:1,t:T(-170,22),a:0} ]],
+    head:[ {o:0,t:"rotate(0deg)"},{o:.3,t:"rotate(0deg)"},{o:.36,t:"translateX(7px) rotate(7deg)"},{o:.5,t:"rotate(0deg)"},{o:.56,t:"rotate(0deg)"},{o:.62,t:"translateX(7px) rotate(7deg)"},{o:.78,t:"rotate(0deg)"},{o:1,t:"rotate(0deg)"} ] },
+  a_pinch: { dur:1150, hit:[320], boom:[0, -104],
+    hands:[[ {o:0,t:T(-150,22),a:0},{o:.28,t:T(-74,22),a:1},{o:.55,t:T(-96,22),a:1},{o:.72,t:T(-96,22),a:1},{o:1,t:T(-160,22),a:0} ],
+           [ {o:0,t:T(150,22,"scaleX(-1)"),a:0},{o:.28,t:T(74,22,"scaleX(-1)"),a:1},{o:.55,t:T(96,22,"scaleX(-1)"),a:1},{o:.72,t:T(96,22,"scaleX(-1)"),a:1},{o:1,t:T(160,22,"scaleX(-1)"),a:0} ]],
+    head:[ {o:0,t:"scale(1,1)"},{o:.28,t:"scale(1,1)"},{o:.55,t:"scale(1.22,.9)"},{o:.72,t:"scale(1.22,.9)"},{o:.82,t:"scale(.95,1.04)"},{o:.92,t:"scale(1.01,.99)"},{o:1,t:"scale(1,1)"} ] }
+};
+const kf = list => list.map(k => ({ offset:k.o, transform:k.t, ...(k.a !== undefined ? { opacity:k.a } : {}), easing:EO }));
+function actPlay(id, caption){
+  const a = ACT[id], P = ACT_FX[id]; if (!a || !P) return Promise.resolve();
+  const old = document.getElementById("actFx"); if (old) old.remove();
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fx = document.createElement("div");
+  fx.id = "actFx"; fx.setAttribute("role", "status");
+  fx.innerHTML = `<div class="stage"><div class="nuo">${NUO_SVG}</div>${P.hands.map(() => `<div class="hand">${a.e}</div>`).join("")}
+    <div class="boom">${a.s}</div>${["✨","💫","✨","💫"].map(s => `<div class="spark">${s}</div>`).join("")}</div><div class="cap">${esc(caption)}</div>`;
+  document.body.appendChild(fx);
+  const $$ = s => fx.querySelector(s), stage = $$(".stage"), nuo = $$(".nuo"), f0 = $$(".f0"), f1 = $$(".f1");
+  const IN = { duration:180, easing:EO, fill:"both" };
+  fx.animate([{ opacity:0 }, { opacity:1 }], IN);
+  nuo.animate([{ opacity:0, transform:"scale(.95)" }, { opacity:1, transform:"scale(1)" }], { duration:200, easing:EO, fill:"backwards" });
+  const lead = reduce ? 120 : 200, first = lead + P.hit[0], last = lead + P.hit[P.hit.length - 1];
+  const ouch = () => { f0.style.opacity = 0; f1.style.opacity = 1; };
+  const calm = () => { f0.style.opacity = 1; f1.style.opacity = 0; };
+  const timers = [];
+  if (reduce){
+    // 減少動態：不飛手、不晃，只換表情、冒字
+    timers.push(setTimeout(ouch, first), setTimeout(calm, first + 700));
+  } else {
+    fx.querySelectorAll(".hand").forEach((h, i) => h.animate(kf(P.hands[i]), { duration:P.dur, delay:lead, fill:"both" }));
+    nuo.animate(kf(P.head), { duration:P.dur, delay:lead, fill:"none", composite:"replace" });
+    P.hit.forEach(t => timers.push(setTimeout(ouch, lead + t)));
+    timers.push(setTimeout(calm, last + 420));
+    if (P.shake) stage.animate([{ transform:"translateX(0)" }, { transform:"translateX(-6px)" }, { transform:"translateX(5px)" }, { transform:"translateX(-3px)" }, { transform:"translateX(0)" }],
+      { duration:260, delay:first, easing:"linear" });
+    fx.querySelectorAll(".spark").forEach((s, i) => {
+      const ang = (-150 + i * 40) * Math.PI / 180, d = 78;
+      s.animate([{ opacity:0, transform:"translate(0,0) scale(.9)" }, { opacity:1, offset:.25 }, { opacity:0, transform:`translate(${Math.cos(ang) * d}px, ${Math.sin(ang) * d}px) scale(1)` }],
+        { duration:520, delay:first, easing:EO, fill:"both" });
+    });
+  }
+  const boom = $$(".boom");
+  boom.animate([{ opacity:0, transform:`translate(${P.boom[0]}px, ${P.boom[1]}px) scale(.9)` }, { opacity:1, transform:`translate(${P.boom[0]}px, ${P.boom[1]}px) scale(1.12)`, offset:.35 }, { opacity:1, transform:`translate(${P.boom[0]}px, ${P.boom[1]}px) scale(1)` }],
+    { duration:380, delay:first, easing:EO, fill:"both" });
+  $$(".cap").animate([{ opacity:0, transform:"translateY(6px)" }, { opacity:1, transform:"translateY(0)" }], { duration:220, delay:lead + 120, easing:EO, fill:"both" });
+  return new Promise(done => {
+    let closed = false;
+    const close = () => {
+      if (closed) return; closed = true; timers.forEach(clearTimeout);
+      const out = fx.animate([{ opacity:1 }, { opacity:0 }], { duration:200, easing:EO, fill:"forwards" });
+      out.onfinish = () => { fx.remove(); done(); };
+    };
+    timers.push(setTimeout(close, lead + P.dur + 900));
+    fx.addEventListener("click", close);
+  });
+}
+// 對方打開 App 時：把還沒看過的動作一個一個播（最多 3 個），舊的歷史不重播
+const actSeenKey = "hoshuila-act-seen";
+let actPlaying = false;
+function actCheck(){
+  if (!fam || !fam.stickers || actPlaying || document.hidden) return;
+  if (document.getElementById("splash")){ setTimeout(actCheck, 1500); return; }   // 開場動畫還在跑，晚點再播
+  const acts = fam.stickers.filter(x => !x.mine && ACT[x.sticker]);
+  let seen = null; try{ seen = localStorage.getItem(actSeenKey); }catch(e){}
+  const top = Math.max(0, ...acts.map(x => x.at));
+  if (seen === null){ try{ localStorage.setItem(actSeenKey, String(top || Date.now())); }catch(e){} return; }
+  const fresh = acts.filter(x => x.at > Number(seen)).sort((a, b) => a.at - b.at).slice(-3);
+  if (!fresh.length) return;
+  try{ localStorage.setItem(actSeenKey, String(top)); }catch(e){}
+  actPlaying = true;
+  (async () => {
+    for (const x of fresh){
+      const f = (fam.family || []).find(y => y.link === x.link);
+      await actPlay(x.sticker, actText(x, f ? (f.nick || f.name) : "家人"));
+    }
+    actPlaying = false;
+  })();
+}
+// 自己按：先在自己畫面播一次，背景送出；同一個動作 10 秒內只算一次
+const actLast = {};
+function actSend(id){
+  const f = chatPeople().find(x => x.link === chatSel); if (!f) return;
+  const k = f.link + id, now = Date.now(), v = ACT[id].v;
+  if (actLast[k] && now - actLast[k] < 10000){ showToast(`剛剛${v}過了，等幾秒再${v}`, false); return; }
+  actLast[k] = now;
+  $("#chatPanel").hidden = true;
+  actPlay(id, `你${v}了${f.nick || f.name}一下`);
+  chatSend(id, "");
+}
 const stkLabel = (id, text) => SIGNS.includes(id) ? `「${text || ""}」` : (STK[id] ? STK[id].label : "貼圖");
 // 牌子上的字用 SVG 畫，跟著貼圖大小一起縮放（iPhone 舊版 Safari 也正常）
 function signSVG(t){
@@ -3015,7 +3153,7 @@ async function famLoad(){
   }catch(e){
     if (String(e.message).includes("名字")) fam = { needName:true, family:[], forMe:[] };
   }
-  famDot(); chatDot();
+  famDot(); chatDot(); actCheck();
   if ($("#family").classList.contains("open")) famRender();
   if ($("#chatPage").classList.contains("open")) chatRender();
 }
@@ -3028,7 +3166,7 @@ function openFamily(){
 function closeFamily(){ $("#family").classList.remove("open"); clearInterval(famTimer); famForm = null; famStkOpen = false; famDot(); render(); }
 function famShowNewStickers(){
   let seen = 0; try{ seen = Number(localStorage.getItem("hoshuila-stk-seen")) || 0; }catch(e){}
-  const got = (fam && fam.stickers || []).filter(x => !x.mine && x.at > seen);
+  const got = (fam && fam.stickers || []).filter(x => !x.mine && x.at > seen && !ACT[x.sticker]);   // 拍打動作另外播動畫
   if (got.length){
     const x = got[0], f = fam.family.find(y => y.link === x.link);
     stickerPop(x, f ? (f.nick || f.name) : "家人");
