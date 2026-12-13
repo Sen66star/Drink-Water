@@ -264,6 +264,8 @@ async function ensureTable(env) {
   try { await env.DB.prepare("ALTER TABLE links ADD COLUMN read_b INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
   try { await env.DB.prepare("ALTER TABLE stickers ADD COLUMN reply INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}   // 回覆哪一則
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS voice (sid INTEGER PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, at INTEGER NOT NULL)").run();   // 語音訊息的音檔
+  // 照片：對方第一次點開（opened）後 10 分鐘、或傳出 24 小時沒人看，連同訊息一起刪掉
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS photo (sid INTEGER PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, at INTEGER NOT NULL, opened INTEGER NOT NULL DEFAULT 0)").run();
   // 🆘 求救碼（只能拿來發求救，不能做別的）和等待中的求救（20 秒內可取消）
   try { await env.DB.prepare("ALTER TABLE fam_users ADD COLUMN sos TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS sos_pending (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, lat REAL, lng REAL, at INTEGER NOT NULL, state TEXT NOT NULL)").run();
@@ -297,6 +299,7 @@ function buildMessage(row, s, st, now, kind, pool, withSit) {
 async function runSchedule(env) {
   await ensureTable(env);
   await sosSweep(env).catch(() => {});
+  await photoSweep(env).catch(() => {});
   const { results } = await env.DB.prepare("SELECT * FROM subs").all();
   const updates = [];
   const pool = results.length ? await getPool() : null;
@@ -679,6 +682,7 @@ async function familyApi(action, b, env, h) {
     const forMe = (fam.byTo[me] || []).map(a => ({ id: a.id, paused: a.paused, from: fam.nickFor(a.link, me), link: a.link, snooze: a.snooze, ...a.habit }));
     // 最近 30 天、每位家人最多 20 則貼圖
     const linkIds = mineLinks.map(l => l.id);
+    await photoSweep(env).catch(() => {});
     const stk = linkIds.length ? (await env.DB.prepare(`SELECT * FROM stickers WHERE link IN (${linkIds.map(() => "?").join(",")}) AND at > ? ORDER BY at DESC LIMIT 300`).bind(...linkIds, now - 30 * 86400000).all()).results || [] : [];
     const stickers = stk.map(x => ({ id: x.id, link: x.link, mine: x.from_id === me, sticker: x.sticker, text: x.text || "", at: x.at, reply: x.reply || 0 }));
     return json({ me: { name: user.name, summary: user.summary }, family, forMe, stickers, now }, 200, h);
@@ -863,6 +867,7 @@ async function familyApi(action, b, env, h) {
   if (action === "unsend") {
     if (!l) return json({ error: "找不到這位家人" }, 404, h);
     await env.DB.prepare("DELETE FROM voice WHERE sid = (SELECT id FROM stickers WHERE id = ? AND link = ? AND from_id = ?)").bind(Number(b.sid) || 0, l.id, me).run();
+    await env.DB.prepare("DELETE FROM photo WHERE sid = (SELECT id FROM stickers WHERE id = ? AND link = ? AND from_id = ?)").bind(Number(b.sid) || 0, l.id, me).run();
     await env.DB.prepare("DELETE FROM stickers WHERE id = ? AND link = ? AND from_id = ?").bind(Number(b.sid) || 0, l.id, me).run();
     return json({ ok: true }, 200, h);
   }
@@ -954,12 +959,13 @@ async function handle(req, env, ctx) {
   if (req.method !== "POST") return json({ error: "not found" }, 404, h);
 
   const raw = await req.text();
-  if (raw.length > (path.startsWith("/voice/") ? 6000000 : 8000)) return json({ error: "too large" }, 413, h);   // 語音訊息比較大
+  if (raw.length > (path.startsWith("/voice/") || path.startsWith("/photo/") ? 6000000 : 8000)) return json({ error: "too large" }, 413, h);   // 語音、照片比較大
   let b; try { b = JSON.parse(raw); } catch (e) { return json({ error: "bad json" }, 400, h); }
   if (path === "/family/peek") { await ensureTable(env); return familyApi("peek", b, env, h); }   // 邀請連結落地頁，還沒有身分
   if (!okId(b.id)) return json({ error: "bad id" }, 400, h);
   await ensureTable(env);
   if (path.startsWith("/voice/")) return voiceApi(path.slice(7), b, env, h);
+  if (path.startsWith("/photo/")) return photoApi(path.slice(7), b, env, h);
 
   if (path === "/sync") {
     const sub = b.sub;
@@ -1159,6 +1165,68 @@ async function voiceApi(action, b, env, h) {
     meta.t = text;
     await env.DB.prepare("UPDATE stickers SET text = ? WHERE id = ?").bind(JSON.stringify(meta), v.id).run();
     return json({ text }, 200, h);
+  }
+  return json({ error: "not found" }, 404, h);
+}
+
+/* ---------- 📷 照片（看過 10 分鐘後消失） ---------- */
+const PHOTO_VIEW = 10 * 60000, PHOTO_UNSEEN = 24 * 3600000, PHOTO_MAX = 2500000;
+const PHOTO_MIME = ["image/jpeg", "image/webp", "image/png"];
+// 過期的照片連訊息一起刪掉：對方看過超過 10 分鐘、或 24 小時都沒人看
+async function photoSweep(env) {
+  const now = Date.now();
+  const old = (await env.DB.prepare("SELECT sid FROM photo WHERE (opened > 0 AND opened < ?) OR (opened = 0 AND at < ?)").bind(now - PHOTO_VIEW, now - PHOTO_UNSEEN).all()).results || [];
+  for (const r of old) {
+    await env.DB.prepare("DELETE FROM stickers WHERE id = ? AND sticker = 'photo'").bind(r.sid).run();
+    await env.DB.prepare("DELETE FROM photo WHERE sid = ?").bind(r.sid).run();
+  }
+  // 收回或解除連結後留下的照片
+  await env.DB.prepare("DELETE FROM photo WHERE sid NOT IN (SELECT id FROM stickers)").run();
+}
+async function photoApi(action, b, env, h) {
+  const me = b.id, now = Date.now();
+  const user = await env.DB.prepare("SELECT * FROM fam_users WHERE id = ?").bind(me).first();
+  if (!user) return json({ error: "請先填你的名字", needName: true }, 400, h);
+
+  // 傳照片：{ link, mime, img(base64), w, h, reply }（手機先縮好、壓成 JPEG）
+  if (action === "send") {
+    const l = await env.DB.prepare("SELECT * FROM links WHERE id = ? AND (a = ? OR b = ?)").bind(String(b.link || ""), me, me).first();
+    if (!l) return json({ error: "找不到這位家人" }, 404, h);
+    const mime = String(b.mime || "").toLowerCase();
+    if (!PHOTO_MIME.includes(mime)) return json({ error: "不支援這種圖片格式" }, 400, h);
+    let bytes; try { bytes = b64ToBytes(String(b.img || "")); } catch (e) { return json({ error: "照片壞掉了" }, 400, h); }
+    if (bytes.length < 200) return json({ error: "照片壞掉了" }, 400, h);
+    if (bytes.length > PHOTO_MAX) return json({ error: "照片太大了" }, 413, h);
+    const n = (await env.DB.prepare("SELECT COUNT(*) AS n FROM stickers WHERE from_id = ? AND at > ?").bind(me, now - 3600000).first()).n;
+    if (n >= 200) return json({ error: "傳太多了，休息一下再傳" }, 429, h);
+    const to = l.a === me ? l.b : l.a;
+    let reply = Number(b.reply) || 0;
+    if (reply && !(await env.DB.prepare("SELECT 1 FROM stickers WHERE id = ? AND link = ?").bind(reply, l.id).first())) reply = 0;
+    const w = Math.max(1, Math.min(4000, Math.round(Number(b.w) || 1))), hh = Math.max(1, Math.min(4000, Math.round(Number(b.h) || 1)));
+    const r = await env.DB.prepare("INSERT INTO stickers (link, from_id, to_id, sticker, at, text, reply) VALUES (?, ?, ?, 'photo', ?, ?, ?)").bind(l.id, me, to, now, JSON.stringify({ w, h: hh }), reply).run();
+    const sid = r.meta.last_row_id;
+    await env.DB.prepare("INSERT INTO photo (sid, mime, data, at) VALUES (?, ?, ?, ?)").bind(sid, mime, bytes, now).run();
+    if (!b.quiet) {   // 一次傳多張時只推播第一張
+      const row = await env.DB.prepare("SELECT * FROM subs WHERE id = ?").bind(to).first();
+      const who = myNickFor(l, to) || user.name, cnt = Math.max(1, Math.min(9, Number(b.count) || 1));
+      if (row) await sendPush(JSON.parse(row.sub), { title: `${who}傳了${cnt > 1 ? ` ${cnt} 張` : "一張"}照片 📷`, body: "點開後 10 分鐘就會消失", tag: "sticker" }, env).catch(() => {});
+    }
+    return json({ ok: true, sid }, 200, h);
+  }
+
+  // 看照片：收件人第一次看就開始 10 分鐘倒數；寄件人自己看不算
+  if (action === "get") {
+    const sid = Number(b.sid) || 0;
+    const v = await env.DB.prepare("SELECT s.id, s.from_id, s.text, p.mime, p.data, p.at, p.opened FROM stickers s JOIN links l ON l.id = s.link JOIN photo p ON p.sid = s.id WHERE s.id = ? AND s.sticker = 'photo' AND (l.a = ? OR l.b = ?)").bind(sid, me, me).first();
+    if (!v || (v.opened && now - v.opened > PHOTO_VIEW) || (!v.opened && now - v.at > PHOTO_UNSEEN)) return json({ error: "照片已經消失了", gone: true }, 404, h);
+    let opened = v.opened;
+    if (!opened && v.from_id !== me) {
+      opened = now;
+      await env.DB.prepare("UPDATE photo SET opened = ? WHERE sid = ? AND opened = 0").bind(now, sid).run();
+      const meta = voiceMeta(v.text); meta.o = now;   // 存進訊息，雙方都看得到倒數
+      await env.DB.prepare("UPDATE stickers SET text = ? WHERE id = ?").bind(JSON.stringify(meta), sid).run();
+    }
+    return new Response(blobBytes(v.data), { status: 200, headers: { ...h, "Content-Type": v.mime, "Cache-Control": "no-store", "X-Opened": String(opened || 0), "Access-Control-Expose-Headers": "X-Opened" } });
   }
   return json({ error: "not found" }, 404, h);
 }

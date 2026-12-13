@@ -452,6 +452,20 @@ input[type="time"][hidden]{display:none}
 .tbub{max-width:72%;padding:8px 12px;border-radius:16px 16px 16px 4px;background:#f3ece4;color:var(--f-ink);font-size:15px;line-height:1.45;white-space:pre-wrap;word-break:break-word;text-align:left}
 .chat .m.mine .tbub{background:#d9f0dc;border-radius:16px 16px 4px 16px}
 .tbub.big{max-width:none;font-size:18px;padding:14px 18px;border-radius:18px;margin:0 auto 6px;max-height:50vh;overflow:auto}
+/* 📷 照片（看過 10 分鐘後消失） */
+.cphoto{flex:none;border:0;background:#fff;border-radius:50%;width:42px;height:42px;padding:0;display:flex;align-items:center;justify-content:center;color:#c9683a;box-shadow:0 1px 4px #3b2a1e14}
+.cphoto svg{width:22px;height:22px}
+.phb{position:relative;width:180px;border-radius:16px;overflow:hidden;background:#f0e4d7;box-shadow:0 1px 4px #3b2a1e14;padding:0;border:0;display:block;cursor:pointer}
+.phb img{display:block;width:100%;height:100%;object-fit:cover;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;pointer-events:none}
+.phb .phs{position:absolute;left:0;right:0;bottom:0;padding:14px 8px 6px;background:linear-gradient(transparent,rgba(30,18,10,.6));color:#fff;font-size:12px;text-align:center}
+.phnew{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:180px;height:130px;border:2px dashed #e9a77c;border-radius:16px;background:#fff7ef;color:#c9683a;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.phnew span{font-size:30px;line-height:1}
+.phnew small{font-size:12px;font-weight:400;color:#a07d64}
+.phnote{font-size:12px;color:#a07d64}
+#phView{position:fixed;inset:0;z-index:62;background:#120b07;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0}
+#phView img{max-width:100vw;max-height:calc(100vh - 120px);object-fit:contain;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#phView .top{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:0;right:0;text-align:center;color:#fff;font-size:14px;opacity:.9}
+#phView .x{position:absolute;top:calc(env(safe-area-inset-top) + 6px);right:12px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;font-size:18px}
 /* 🎤 語音訊息 */
 .cmic{flex:none;border:0;border-radius:50%;width:42px;height:42px;padding:0;background:#e07a3c;color:#fff;display:flex;align-items:center;justify-content:center;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none;transition:transform .12s cubic-bezier(.23,1,.32,1)}
 .cmic svg{width:22px;height:22px}
@@ -946,7 +960,7 @@ input[type=text]{width:140px;text-align:right}
   <div class="cpanel" id="chatPanel" hidden></div>
   <div class="cacts" id="chatActs" hidden></div>
   <div class="crep" id="chatReply" hidden></div>
-  <div class="cbar"><button class="cemo" id="chatEmo" aria-label="貼圖">😊</button><button class="cact" id="chatAct" aria-label="拍拍打打"></button><textarea id="chatText" rows="1" placeholder="輸入訊息…"></textarea><button class="csend" id="chatSend" hidden>傳送</button><button class="cmic" id="chatMic" aria-label="按住說話"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button></div>
+  <div class="cbar"><button class="cemo" id="chatEmo" aria-label="貼圖">😊</button><button class="cact" id="chatAct" aria-label="拍拍打打"></button><button class="cphoto" id="chatPhoto" aria-label="傳照片"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.3-2h5.2l1.3 2h1.6A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg></button><textarea id="chatText" rows="1" placeholder="輸入訊息…"></textarea><button class="csend" id="chatSend" hidden>傳送</button><button class="cmic" id="chatMic" aria-label="按住說話"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button></div>
 </section>
 <button class="chattab" id="chatTab" aria-label="聊天室" hidden>💬<span class="dot"></span></button>
 
@@ -2097,7 +2111,7 @@ function chatRender(force){
     return `<button data-cp="${x.link}" class="${x.link === chatSel ? "on" : ""}">${esc(x.nick || x.name)}${un ? '<i class="udot"></i>' : ""}</button>`;
   }).join("") : `<div class="cone">和 ${esc(f.nick || f.name)} 的聊天</div>`;
   const chat = all.filter(x => x.link === f.link).slice(0, 80).reverse();
-  const key = chat.map(x => x.at + x.sticker + (x.pending ? "p" : "") + (x.reply || "") + (x.sticker === "voice" ? x.text : "")).join("|") + all.length + chatSel + "|" + (f.readAt || 0);
+  const key = chat.map(x => x.at + x.sticker + (x.pending ? "p" : "") + (x.reply || "") + (x.sticker === "voice" || x.sticker === "photo" ? x.text : "")).join("|") + all.length + chatSel + "|" + (f.readAt || 0);
   if (key !== chatLastKey){
     chatLastKey = key;
     let lastDay = "";
@@ -2105,9 +2119,10 @@ function chatRender(force){
       const d = new Date(x.at), dk = dayKey(d), sep = dk !== lastDay ? `<div class="cday">${dk === dayKey() ? "今天" : `${d.getMonth() + 1}/${d.getDate()}`}</div>` : "";
       lastDay = dk;
       const read = x.mine && !x.pending && x.at <= (f.readAt || 0);
-      return sep + `<div class="m${x.mine ? " mine" : ""}"${x.id && !x.pending ? ` data-id="${x.id}"` : ""}${x.mine && x.id && !x.pending ? ` data-sid="${x.id}"` : ""}><div class="mc">${rqHTML(x, f)}${x.sticker === "txt" ? `<div class="tbub">${esc(x.text)}</div>` : ACT[x.sticker] ? actHTML(x, f.nick || f.name) : x.sticker === "sos" ? sosHTML(x, f.nick || f.name) : x.sticker === "voice" ? voiceHTML(x) : stkHTML(x.sticker, x.text)}</div><small class="t${read ? " rd" : ""}">${read ? "已讀<br>" : ""}${tLabel(d.toTimeString().slice(0, 5))}</small></div>`;
+      return sep + `<div class="m${x.mine ? " mine" : ""}"${x.id && !x.pending ? ` data-id="${x.id}"` : ""}${x.mine && x.id && !x.pending ? ` data-sid="${x.id}"` : ""}><div class="mc">${rqHTML(x, f)}${x.sticker === "txt" ? `<div class="tbub">${esc(x.text)}</div>` : ACT[x.sticker] ? actHTML(x, f.nick || f.name) : x.sticker === "sos" ? sosHTML(x, f.nick || f.name) : x.sticker === "voice" ? voiceHTML(x) : x.sticker === "photo" ? photoHTML(x) : stkHTML(x.sticker, x.text)}</div><small class="t${read ? " rd" : ""}">${read ? "已讀<br>" : ""}${tLabel(d.toTimeString().slice(0, 5))}</small></div>`;
     }).join("") : `<div class="cempty">還沒有訊息，傳句話或貼圖跟${esc(f.nick || f.name)}打聲招呼吧！</div>`;
     requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+    photoFill();   // 照片縮圖
   }
   document.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => { chatSel = b.dataset.cp; chatLastKey = ""; $("#chatPanel").hidden = true; chatReplySet(null); chatRender(true); chatSendRead(); });
 }
@@ -2128,6 +2143,116 @@ function chatPanelRender(){
     pn.hidden = true;
     chatSend(id, text);
   });
+}
+/* ---------- 📷 照片：看過 10 分鐘後消失、24 小時沒看也消失 ---------- */
+const PH_VIEW = 10 * 60000, PH_UNSEEN = 24 * 3600000;
+const photoUrls = new Map();   // 照片 id → 網址（只放在記憶體，不存手機）
+const phMeta = x => { try{ return JSON.parse(x.text || "{}"); }catch(e){ return {}; } };
+const phExp = (x, m) => m.o ? m.o + PH_VIEW : x.at + PH_UNSEEN;
+const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+function photoHTML(x){
+  const m = phMeta(x), key = String(x.id || x.localKey || ""), url = photoUrls.get(key);
+  const ratio = Math.max(.5, Math.min(1.6, (m.h || 3) / (m.w || 4)));
+  if (!x.mine && !m.o) return `<button class="phnew" data-ph="${key}"><span>📷</span>點開看照片<small>看過 10 分鐘後就會消失</small></button>`;
+  const status = x.pending ? "傳送中…"
+    : m.o ? `${x.mine ? "對方看過了・" : ""}<b data-exp="${phExp(x, m)}">${mmss(phExp(x, m) - Date.now())}</b> 後消失`
+    : "對方還沒看";
+  return `<button class="phb" data-ph="${key}"${url ? "" : ` data-need="1"`} style="height:${Math.round(180 * ratio)}px">${url ? `<img src="${url}" alt="照片">` : ""}<span class="phs">${status}</span></button>`;
+}
+async function photoFetch(key){
+  if (photoUrls.has(key)) return { url: photoUrls.get(key) };
+  const r = await fetch(PUSH_API + "/photo/get", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ id: deviceId(), sid: Number(key) }) });
+  if (!r.ok) throw new Error(r.status === 404 ? "照片已經消失了" : "照片讀不到，等一下再試");
+  const url = URL.createObjectURL(await r.blob());
+  photoUrls.set(key, url);
+  return { url, opened: Number(r.headers.get("X-Opened")) || 0 };
+}
+// 畫面上需要縮圖的（自己傳的、已經點開過的）自動抓
+function photoFill(){
+  document.querySelectorAll(".phb[data-need]").forEach(b => {
+    const key = b.dataset.ph; b.removeAttribute("data-need");
+    photoFetch(key).then(({ url }) => { if (!b.querySelector("img")) b.insertAdjacentHTML("afterbegin", `<img src="${url}" alt="照片">`); }).catch(() => {});
+  });
+}
+function photoView(url, exp){
+  const old = document.getElementById("phView"); if (old) old.remove();
+  const v = document.createElement("div"); v.id = "phView";
+  v.innerHTML = `<div class="top">${exp ? `<b data-exp="${exp}">${mmss(exp - Date.now())}</b> 後消失` : ""}</div><button class="x" aria-label="關閉">✕</button><img src="${url}" alt="照片">`;
+  document.body.appendChild(v);
+  v.animate([{ opacity:0 }, { opacity:1 }], { duration:180, easing:"cubic-bezier(0.23, 1, 0.32, 1)", fill:"forwards" });
+  v.querySelector("img").animate([{ transform:"scale(.96)" }, { transform:"scale(1)" }], { duration:220, easing:"cubic-bezier(0.23, 1, 0.32, 1)" });
+  v.onclick = () => { const a = v.animate([{ opacity:1 }, { opacity:0 }], { duration:160, fill:"forwards" }); a.onfinish = () => v.remove(); };
+  v.addEventListener("contextmenu", e => e.preventDefault());
+}
+async function photoOpen(key){
+  const x = ((fam && fam.stickers) || []).find(y => String(y.id || y.localKey) === key); if (!x) return;
+  try{
+    const r = await photoFetch(key);
+    const m = phMeta(x);
+    if (!x.mine && !m.o){ m.o = r.opened || Date.now(); x.text = JSON.stringify(m); chatLastKey = ""; chatRender(true); }
+    photoView(r.url, x.pending ? 0 : phExp(x, m));
+  }catch(e){
+    showToast(e.message, false);
+    if (String(e.message).includes("消失")){ fam.stickers = fam.stickers.filter(y => y !== x); chatLastKey = ""; chatRender(true); }
+  }
+}
+// 每秒更新倒數；時間到就從畫面拿掉（伺服器每分鐘也會刪）
+setInterval(() => {
+  const now = Date.now();
+  document.querySelectorAll("[data-exp]").forEach(el => { el.textContent = mmss(Number(el.dataset.exp) - now); });
+  if (!fam || !fam.stickers) return;
+  const gone = fam.stickers.filter(x => x.sticker === "photo" && !x.pending && phExp(x, phMeta(x)) <= now);
+  if (!gone.length) return;
+  gone.forEach(x => { const k = String(x.id); const u = photoUrls.get(k); if (u){ URL.revokeObjectURL(u); photoUrls.delete(k); } });
+  fam.stickers = fam.stickers.filter(x => !gone.includes(x));
+  const v = document.getElementById("phView"); if (v && v.querySelector("[data-exp]") && Number(v.querySelector("[data-exp]").dataset.exp) <= now) v.remove();
+  if ($("#chatPage").classList.contains("open")){ chatLastKey = ""; chatRender(true); }
+}, 1000);
+// 縮成最長邊 1600、壓成 JPEG（原圖不留在手機或伺服器上）
+async function photoShrink(file){
+  const src = URL.createObjectURL(file);
+  try{
+    const img = new Image(); img.src = src; await img.decode();
+    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    c.getContext("2d").drawImage(img, 0, 0, w, h);
+    const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", .82));
+    if (!blob) throw new Error("壓縮失敗");
+    return { blob, w, h };
+  } finally { URL.revokeObjectURL(src); }
+}
+async function photoSend(files){
+  const f = chatPeople().find(x => x.link === chatSel); if (!f) return;
+  files = [...files].filter(x => /^image\//.test(x.type) || /\.(heic|heif|jpe?g|png|webp)$/i.test(x.name)).slice(0, 9);
+  if (!files.length) return;
+  const rq = chatReplyTo && chatReplyTo.link === f.link ? chatReplyTo : null;
+  if (rq) chatReplySet(null);
+  for (let i = 0; i < files.length; i++){
+    let p; try{ p = await photoShrink(files[i]); }catch(e){ showToast("有一張照片讀不了，已略過", false); continue; }
+    const localKey = "lp" + Date.now() + i;
+    photoUrls.set(localKey, URL.createObjectURL(p.blob));
+    const item = { link:f.link, sticker:"photo", text: JSON.stringify({ w: p.w, h: p.h }), mine:true, at:Date.now(), pending:true, localKey, reply: i === 0 && rq ? rq.id : 0 };
+    fam.stickers = [item, ...(fam.stickers || [])]; chatRender(true);
+    try{
+      const img = await toB64(new Uint8Array(await p.blob.arrayBuffer()));
+      const r = await api("/photo/send", { id: deviceId(), link: f.link, mime: "image/jpeg", img, w: p.w, h: p.h, reply: item.reply, quiet: i > 0 ? 1 : 0, count: files.length });
+      if (r.sid) photoUrls.set(String(r.sid), photoUrls.get(localKey));   // 自己剛傳的不用再下載
+    }catch(e){
+      fam.stickers = fam.stickers.filter(x => x !== item); chatLastKey = ""; chatRender(true);
+      const why = String(e.message || "");
+      showToast(e instanceof TypeError ? "照片沒傳出去，網路好像怪怪的，再試一次" : why.includes("not found") ? "伺服器還沒更新，暫時不能傳照片" : `照片沒傳出去：${why}`, false);
+    }
+  }
+  famLoad().then(() => chatRender());
+}
+{
+  const pick = document.createElement("input");
+  pick.type = "file"; pick.accept = "image/*"; pick.multiple = true; pick.hidden = true;
+  document.body.appendChild(pick);
+  $("#chatPhoto").addEventListener("click", () => { pick.value = ""; pick.click(); });
+  pick.addEventListener("change", () => { if (pick.files && pick.files.length > 9) showToast("一次最多 9 張，只傳前 9 張", false); photoSend(pick.files || []); });
+  $("#chatThread").addEventListener("click", e => { const b = e.target.closest("[data-ph]"); if (b) photoOpen(b.dataset.ph); });
 }
 /* ---------- 🎤 語音訊息 ---------- */
 const fmtSec = s => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
@@ -2320,6 +2445,7 @@ function rqText(m){
   if (m.sticker === "txt") return m.text;
   if (ACT[m.sticker]) return `${ACT[m.sticker].v}了一下`;
   if (m.sticker === "sos") return m.mine ? "📢 你呼叫了家人" : "📢 需要你，快來！";
+  if (m.sticker === "photo") return "📷 照片";
   if (m.sticker === "voice"){ const v = voiceMetaOf(m); return `🎤 語音 ${fmtSec(v.d || 0)}${v.t ? "：" + zhS(v.t) : ""}`; }
   return SIGNS.includes(m.sticker) && m.text ? `舉牌：「${m.text}」` : `[貼圖] ${stkLabel(m.sticker, m.text)}`;
 }
@@ -3766,7 +3892,7 @@ function openFamily(){
 function closeFamily(){ $("#family").classList.remove("open"); clearInterval(famTimer); famForm = null; famStkOpen = false; famDot(); render(); }
 function famShowNewStickers(){
   let seen = 0; try{ seen = Number(localStorage.getItem("hoshuila-stk-seen")) || 0; }catch(e){}
-  const got = (fam && fam.stickers || []).filter(x => !x.mine && x.at > seen && !ACT[x.sticker] && x.sticker !== "sos" && x.sticker !== "voice");   // 拍打動作另外播動畫，求救在聊天室
+  const got = (fam && fam.stickers || []).filter(x => !x.mine && x.at > seen && !ACT[x.sticker] && x.sticker !== "sos" && x.sticker !== "voice" && x.sticker !== "photo");   // 拍打動作另外播動畫，求救在聊天室
   if (got.length){
     const x = got[0], f = fam.family.find(y => y.link === x.link);
     stickerPop(x, f ? (f.nick || f.name) : "家人");
