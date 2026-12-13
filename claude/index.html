@@ -3409,7 +3409,8 @@ let fam = (() => { try{ return JSON.parse(localStorage.getItem(FAM_KEY)) || null
 let famSel = null, famForm = null, famInvite = null, famBusy = false, famUpdated = 0, famTimer = null;
 const famSeenAct = {};   // 每位家人上次看到的動態時間，用來讓盆栽跳一下
 const famSeenKey = "hoshuila-fam-seen";
-function famSig(f){ return f ? JSON.stringify([f.family.map(x => x.link), f.forMe.map(x => x.id + x.name), (f.stickers || []).filter(x => !x.mine).map(x => x.at)[0] || 0]) : ""; }
+// 家園紅點只看家園自己的事（新家人、家人幫我設的新提醒）；聊天訊息由聊天室入口的紅點負責
+function famSig(f){ return f ? JSON.stringify([f.family.map(x => x.link), f.forMe.map(x => x.id + x.name)]) : ""; }
 /* ---------- 貼圖 ---------- */
 // 糯糯貼圖放在 stickers/s01.webp～s33.webp（字已經畫在圖上）；STICKER_IMG 改成 false 就退回 emoji
 const STICKER_IMG = true;
@@ -3733,6 +3734,8 @@ function openReply(h){
 }
 function famDot(){
   let seen = ""; try{ seen = localStorage.getItem(famSeenKey) || ""; }catch(e){}
+  // 舊版的紀錄多存了聊天時間：家人和提醒都一樣的話，當作已經看過
+  try{ const o = JSON.parse(seen); if (fam && Array.isArray(o) && o.length === 3 && JSON.stringify(o.slice(0, 2)) === famSig(fam)){ seen = famSig(fam); localStorage.setItem(famSeenKey, seen); } }catch(e){}
   $("#openFamily").classList.toggle("new", !!fam && famSig(fam) !== seen && !$("#family").classList.contains("open"));
 }
 function famMarkSeen(){ try{ localStorage.setItem(famSeenKey, famSig(fam)); }catch(e){} famDot(); }
