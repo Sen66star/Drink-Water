@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>每週 Vlog 範本</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#f7f1e6;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:#5a3a2a;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center;padding:24px 18px calc(24px + env(safe-area-inset-bottom))}
+h1{font-size:20px;margin:6px 0 4px}
+.sub{margin:0 0 18px;font-size:14px;color:#9a7a62;text-align:center;line-height:1.6}
+.card{width:100%;max-width:380px;background:#fffaf3;border-radius:22px;padding:18px;box-shadow:0 4px 18px rgba(120,80,40,.08);margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 10px}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;min-height:20px}
+.thumbs img{width:54px;height:96px;object-fit:cover;border-radius:8px;background:#eee}
+button,.btn{appearance:none;border:0;border-radius:999px;padding:13px 18px;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer;display:block;width:100%;text-align:center;text-decoration:none}
+.pri{background:#e8945a;color:#fff}
+.sec{background:#f3e3d1;color:#7a4e30;margin-top:10px}
+button:disabled{opacity:.5}
+.note{font-size:13px;color:#9a7a62;line-height:1.6;margin:10px 0 0}
+#stage{position:fixed;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:10}
+#stage.on{display:flex}
+#cv{height:100%;max-width:100%;aspect-ratio:9/16;object-fit:contain}
+#stage .tip{position:absolute;top:calc(10px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:rgba(255,255,255,.7);font-size:12px}
+#done video{width:100%;border-radius:14px;background:#000;aspect-ratio:9/16}
+#status{font-size:14px;color:#9a7a62;text-align:center;min-height:20px;margin:6px 0 0}
+</style>
+</head>
+<body>
+<h1>📷 每週 Vlog 範本</h1>
+<p class="sub">水彩畫面＋毛玻璃字幕＋配樂<br>按「開始首映」播放，同時錄成影片檔</p>
+
+<div class="card" id="setup">
+  <h2>照片</h2>
+  <div class="thumbs" id="thumbs"></div>
+  <p class="note" id="srcNote">現在用的是內建示範圖。想看自己照片的效果，可以選 3～5 張。</p>
+  <label class="btn sec" for="pick">選自己的照片</label>
+  <input id="pick" type="file" accept="image/*" multiple hidden>
+  <div style="height:14px"></div>
+  <button class="pri" id="go" disabled>準備中…</button>
+  <p id="status"></p>
+  <p class="note">首映約 30 秒，播放時請不要切出這個畫面。配樂是暫時的示範音樂，正式版會換成 Gemini 依照片生成的曲子。</p>
+</div>
+
+<div class="card" id="done" hidden>
+  <h2>🎬 本週 Vlog 完成</h2>
+  <video id="out" controls playsinline></video>
+  <p class="note" id="fmt"></p>
+  <button class="pri" id="save">存到相簿</button>
+  <button class="sec" id="again">再播一次首映</button>
+</div>
+
+<div id="stage"><canvas id="cv" width="720" height="1280"></canvas><div class="tip">首映錄製中，請不要切出畫面</div></div>
+
+<script>
+(()=>{
+const W=720,H=1280,PW=540,PH=960;
+const INTRO=2.5,PER=5.2,FADE=0.8,OUTRO=1.8;
+const CAPS=[
+  ['12/10 週三','早晨的光，先替我說了早安。'],
+  ['12/11 週四','把今天泡進一杯茶裡，慢慢喝。'],
+  ['12/13 週六','路過的風，順手帶走一點累。'],
+  ['12/14 週日','原來平凡的晚餐，也值得拍下來。'],
+  ['12/16 週二','這一週，謝謝認真生活的自己。']
+];
+const FONT='"Noto Serif TC","Songti TC","PingFang TC",serif';
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d');
+let painted=[],paper=null,blobURL=null,blob=null,ext='mp4';
+
+/* ---------- 雜訊 ---------- */
+function hash(x,y,s){let h=(x*374761393+y*668265263+s*1442695041)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967295}
+function vnoise(x,y,s){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+  const a=hash(xi,yi,s),b=hash(xi+1,yi,s),c=hash(xi,yi+1,s),d=hash(xi+1,yi+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+function fbm(x,y,s){return vnoise(x,y,s)*.55+vnoise(x*2.1,y*2.1,s+7)*.3+vnoise(x*4.3,y*4.3,s+13)*.15}
+
+/* ---------- 紙張 ---------- */
+function makePaper(){
+  const c=document.createElement('canvas');c.width=PW;c.height=PH;const g=c.getContext('2d');
+  const im=g.createImageData(PW,PH),d=im.data;
+  for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){
+    const f=fbm(x/90,y/90,3)*0.5+fbm(x/6,y/22,5)*0.3+Math.random()*0.2;
+    const k=0.955+0.06*f,i=(y*PW+x)*4;
+    d[i]=247*k;d[i+1]=241*k;d[i+2]=230*k;d[i+3]=255;
+  }
+  g.putImageData(im,0,0);return c;
+}
+
+/* ---------- 水彩濾鏡 ---------- */
+function boxBlur(src,w,h,r){
+  const tmp=new Float32Array(src.length),out=new Float32Array(src.length),n=2*r+1;
+  for(let y=0;y<h;y++)for(let ch=0;ch<3;ch++){let s=0;
+    for(let x=-r;x<=r;x++)s+=src[(y*w+Math.min(w-1,Math.max(0,x)))*3+ch];
+    for(let x=0;x<w;x++){tmp[(y*w+x)*3+ch]=s/n;s+=src[(y*w+Math.min(w-1,x+r+1))*3+ch]-src[(y*w+Math.max(0,x-r))*3+ch]}}
+  for(let x=0;x<w;x++)for(let ch=0;ch<3;ch++){let s=0;
+    for(let y=-r;y<=r;y++)s+=tmp[(Math.min(h-1,Math.max(0,y))*w+x)*3+ch];
+    for(let y=0;y<h;y++){out[(y*w+x)*3+ch]=s/n;s+=tmp[(Math.min(h-1,y+r+1)*w+x)*3+ch]-tmp[(Math.max(0,y-r)*w+x)*3+ch]}}
+  return out;
+}
+function watercolor(img,seed){
+  const c=document.createElement('canvas');c.width=PW;c.height=PH;const g=c.getContext('2d');
+  const iw=img.width||img.naturalWidth,ih=img.height||img.naturalHeight,sc=Math.max(PW/iw,PH/ih);
+  g.drawImage(img,(PW-iw*sc)/2,(PH-ih*sc)/2,iw*sc,ih*sc);
+  const im=g.getImageData(0,0,PW,PH),d=im.data,N=PW*PH;
+  let f=new Float32Array(N*3);for(let i=0;i<N;i++){f[i*3]=d[i*4];f[i*3+1]=d[i*4+1];f[i*3+2]=d[i*4+2]}
+  f=boxBlur(boxBlur(f,PW,PH,3),PW,PH,2);
+  const L=new Float32Array(N);for(let i=0;i<N;i++)L[i]=f[i*3]*.3+f[i*3+1]*.59+f[i*3+2]*.11;
+  const pd=paper.getContext('2d').getImageData(0,0,PW,PH).data;
+  const m=0.045;
+  for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){
+    const i=y*PW+x;
+    const xl=Math.max(0,x-1),xr=Math.min(PW-1,x+1),yu=Math.max(0,y-1),yd=Math.min(PH-1,y+1);
+    const gx=L[y*PW+xr]-L[y*PW+xl],gy=L[yd*PW+x]-L[yu*PW+x];
+    const e=Math.min(1,Math.sqrt(gx*gx+gy*gy)/40);
+    // 邊緣不規則暈開的遮罩
+    const dx=Math.min(x,PW-1-x)/PW,dy=Math.min(y,PH-1-y)/PH,dd=Math.min(dx,dy*PH/PW);
+    const t=Math.min(1,Math.max(0,(dd-m+(fbm(x/40,y/40,seed)-.5)*0.06)/0.06));
+    const mask=t*t*(3-2*t),rim=mask*(1-mask)*4;
+    const dens=0.86+0.28*fbm(x/55,y/55,seed+11);
+    const gran=0.95+0.1*hash(x,y,seed+5);
+    const Lm=L[i];
+    for(let ch=0;ch<3;ch++){
+      let v=f[i*3+ch];
+      v=Lm+(v-Lm)*1.18;                         // 稍微加飽和
+      v=v*0.55+Math.round(v/36)*36*0.45;        // 柔和的色塊
+      v=255-(255-v)*0.8;                        // 顏料透明、整體偏淡
+      v*=1-0.3*e;                               // 筆觸邊緣顏料堆積
+      let a=Math.min(1,(1-v/255)*dens*gran);    // 顏料濃度
+      a=Math.min(1,a*mask+rim*0.08);            // 邊緣暈開＋水痕
+      d[i*4+ch]=pd[i*4+ch]*(1-a);
+    }
+  }
+  g.putImageData(im,0,0);return c;
+}
+
+/* ---------- 示範圖 ---------- */
+function demoImg(k){
+  const c=document.createElement('canvas');c.width=540;c.height=960;const g=c.getContext('2d');
+  const lg=(a,b)=>{const t=g.createLinearGradient(0,0,0,960);t.addColorStop(0,a);t.addColorStop(1,b);return t};
+  const circ=(x,y,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+  if(k===0){g.fillStyle=lg('#ffd9a8','#ffefd6');g.fillRect(0,0,540,960);circ(270,330,110,'#ffb35c');
+    g.fillStyle='#c98b5a';g.fillRect(0,0,40,960);g.fillRect(500,0,40,960);g.fillRect(0,0,540,40);g.fillRect(260,0,20,700);g.fillRect(0,690,540,30);
+    g.fillStyle='#7aa96b';g.beginPath();g.ellipse(150,760,90,40,0,0,7);g.fill();g.fillStyle='#d9825b';g.fillRect(110,780,80,120);}
+  if(k===1){g.fillStyle=lg('#e9d7c1','#b48b66');g.fillRect(0,0,540,960);g.fillStyle='#8a5a3a';g.fillRect(0,620,540,340);
+    circ(270,560,150,'#f6efe4');circ(270,560,120,'#c6913f');circ(250,540,40,'rgba(255,240,200,.6)');
+    g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=10;for(let i=0;i<3;i++){g.beginPath();g.moveTo(220+i*45,380);g.bezierCurveTo(190+i*45,320,250+i*45,280,220+i*45,220);g.stroke()}}
+  if(k===2){g.fillStyle=lg('#9fd0f0','#e8f4fa');g.fillRect(0,0,540,960);g.fillStyle='#8cc47a';g.fillRect(0,600,540,360);
+    g.fillStyle='#d8c39a';g.beginPath();g.moveTo(230,960);g.lineTo(310,960);g.lineTo(285,600);g.lineTo(265,600);g.fill();
+    for(const [x,y,r] of [[90,520,110],[440,480,130],[300,560,70]]){g.fillStyle='#6b4a32';g.fillRect(x-12,y,24,140);circ(x,y,r,'#4f8f4a');circ(x-r*.3,y-r*.3,r*.6,'#69a85c')}
+    circ(420,150,50,'#fff');circ(470,160,40,'#fff');}
+  if(k===3){g.fillStyle=lg('#f2c79a','#a8653d');g.fillRect(0,0,540,960);circ(270,520,230,'#f8f2ea');circ(270,520,180,'#f0e4d2');
+    circ(220,480,70,'#e06a3c');circ(320,470,60,'#7bb35b');circ(290,580,70,'#f2c14e');circ(200,590,40,'#c7472d');
+    g.fillStyle='#6b3e22';g.fillRect(480,250,18,520);}
+  if(k===4){g.fillStyle=lg('#f6a48a','#5d4a86');g.fillRect(0,0,540,960);circ(270,560,120,'#ffcf7a');
+    g.fillStyle='#3d2f55';g.fillRect(0,640,540,320);g.fillStyle='#c46a46';g.beginPath();g.moveTo(190,700);g.lineTo(350,700);g.lineTo(330,860);g.lineTo(210,860);g.fill();
+    g.fillStyle='#6fb06a';g.beginPath();g.ellipse(240,650,40,70,-.5,0,7);g.fill();g.beginPath();g.ellipse(300,650,40,70,.5,0,7);g.fill();}
+  return c;
+}
+
+/* ---------- 準備圖片 ---------- */
+async function prepare(imgs){
+  $('go').disabled=true;painted=[];
+  const th=$('thumbs');th.innerHTML='';
+  for(let i=0;i<imgs.length;i++){
+    $('go').textContent=`畫水彩中… ${i+1}/${imgs.length}`;
+    await new Promise(r=>setTimeout(r,30));
+    const p=watercolor(imgs[i],i*31+7);painted.push(p);
+    const t=document.createElement('img');t.src=p.toDataURL('image/jpeg',.7);th.appendChild(t);
+  }
+  $('go').textContent='▶ 開始首映';$('go').disabled=false;
+}
+function loadFile(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=u})}
+$('pick').onchange=async e=>{
+  const fs=[...e.target.files].slice(0,5);if(!fs.length)return;
+  try{const ims=[];for(const f of fs)ims.push(await loadFile(f));
+    $('srcNote').textContent=`用你選的 ${ims.length} 張照片。`;await prepare(ims);}
+  catch(err){$('status').textContent='有照片讀不到，換幾張試試。'}
+};
+
+/* ---------- 畫面 ---------- */
+const total=()=>INTRO+painted.length*PER+OUTRO;
+const ease=t=>t<0?0:t>1?1:t*t*(3-2*t);
+const small=document.createElement('canvas');small.width=W/8;small.height=H/8;const sg=small.getContext('2d');
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function wrap(text,maxW){const out=[];let line='';for(const ch of text){if(cx.measureText(line+ch).width>maxW&&line){if('，。、！？」'.includes(ch)){line+=ch;continue}out.push(line);line=ch}else line+=ch}if(line)out.push(line);return out}
+function glass(x,y,w,h,alpha){
+  // 毛玻璃：把底下畫面縮小再放大當模糊，再蓋一層半透明白
+  sg.clearRect(0,0,small.width,small.height);
+  sg.drawImage(cv,0,0,W,H,0,0,small.width,small.height);
+  cx.save();cx.globalAlpha=alpha;
+  cx.shadowColor='rgba(90,58,42,.18)';cx.shadowBlur=30;cx.shadowOffsetY=8;
+  rr(cx,x,y,w,h,28);cx.fillStyle='rgba(255,255,255,.01)';cx.fill();cx.shadowColor='transparent';
+  cx.clip();cx.imageSmoothingEnabled=true;cx.drawImage(small,0,0,W,H);
+  cx.fillStyle='rgba(255,252,246,.42)';cx.fillRect(x,y,w,h);
+  cx.restore();
+  cx.save();cx.globalAlpha=alpha;rr(cx,x+1,y+1,w-2,h-2,27);cx.strokeStyle='rgba(255,255,255,.75)';cx.lineWidth=2;cx.stroke();cx.restore();
+}
+function caption(date,text,a,rise){
+  if(a<=0)return;
+  cx.font=`500 38px ${FONT}`;const lines=wrap(text,W-150);
+  const h=86+lines.length*58,w=W-96,x=48,y=H-h-120+rise;
+  glass(x,y,w,h,a);
+  cx.save();cx.globalAlpha=a;cx.textAlign='left';cx.textBaseline='alphabetic';
+  cx.fillStyle='#a0714f';cx.font=`600 24px -apple-system,"PingFang TC",sans-serif`;cx.fillText(date,x+36,y+50);
+  cx.fillStyle='#4e3324';cx.font=`500 38px ${FONT}`;
+  lines.forEach((l,i)=>cx.fillText(l,x+36,y+106+i*58));
+  cx.restore();
+}
+function drawPhoto(i,lt,alpha){
+  const s=1.02+0.06*(lt/PER),dir=i%2?-1:1;
+  const w=W*s,h=H*s,x=(W-w)/2+dir*12*(lt/PER),y=(H-h)/2-10*(lt/PER);
+  cx.globalAlpha=alpha;cx.drawImage(painted[i],x,y,w,h);cx.globalAlpha=1;
+}
+function frame(t){
+  cx.drawImage(paper,0,0,W,H);
+  const n=painted.length,T=total();
+  // 片頭
+  if(t<INTRO+FADE){
+    const a=t<INTRO?1:1-ease((t-INTRO)/FADE);
+    const a1=ease(t/0.8)*a;
+    glass(80,440,W-160,330,a1);
+    cx.save();cx.globalAlpha=a1;cx.textAlign='center';
+    cx.fillStyle='#a0714f';cx.font=`600 26px -apple-system,"PingFang TC",sans-serif`;cx.fillText('12/10 – 12/16',W/2,530);
+    cx.fillStyle='#4e3324';cx.font=`600 54px ${FONT}`;cx.fillText('這一週的小日子',W/2,620);
+    cx.fillStyle='#b08a6a';cx.font=`400 26px ${FONT}`;cx.fillText('・ 喝水啦 每週回憶 ・',W/2,690);
+    cx.restore();
+  }
+  for(let i=0;i<n;i++){
+    const st=INTRO+i*PER,lt=t-st;
+    if(lt<0||lt>PER+FADE)continue;
+    const a=ease(lt/FADE)*(lt>PER?1-ease((lt-PER)/FADE):1);
+    drawPhoto(i,lt,a);
+  }
+  for(let i=0;i<n;i++){
+    const st=INTRO+i*PER,lt=t-st;
+    if(lt<0.5||lt>PER)continue;
+    const ca=ease((lt-0.5)/0.7)*(1-ease((lt-(PER-0.6))/0.5));
+    const c=CAPS[i%CAPS.length];caption(c[0],c[1],ca,(1-ease((lt-0.5)/0.7))*30);
+  }
+  // 片尾
+  const os=INTRO+n*PER;
+  if(t>os){const a=ease((t-os)/0.8)*(1-ease((t-(T-0.5))/0.5));
+    cx.save();cx.globalAlpha=a;cx.textAlign='center';cx.fillStyle='#4e3324';cx.font=`500 44px ${FONT}`;
+    cx.fillText('下週，也要好好生活',W/2,H/2);cx.fillStyle='#b08a6a';cx.font=`400 26px ${FONT}`;cx.fillText('🌱 喝水啦',W/2,H/2+70);cx.restore();}
+}
+
+/* ---------- 示範配樂（正式版換成 Gemini Lyria） ---------- */
+function music(ac,out,T){
+  const t0=ac.currentTime+0.15,beat=60/76;
+  const master=ac.createGain();master.gain.setValueAtTime(0,t0);master.gain.linearRampToValueAtTime(0.9,t0+1.5);
+  master.gain.setValueAtTime(0.9,t0+T-3);master.gain.linearRampToValueAtTime(0,t0+T);
+  // 簡單殘響
+  const conv=ac.createConvolver(),len=ac.sampleRate*2.2,ir=ac.createBuffer(2,len,ac.sampleRate);
+  for(let c=0;c<2;c++){const b=ir.getChannelData(c);for(let i=0;i<len;i++)b[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
+  conv.buffer=ir;const wet=ac.createGain();wet.gain.value=0.35;conv.connect(wet);wet.connect(master);
+  master.connect(out);
+  const hz=m=>440*Math.pow(2,(m-69)/12);
+  function note(m,at,dur,vol,type){
+    const o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain();
+    o.type=type||'sine';o2.type='triangle';o.frequency.value=hz(m);o2.frequency.value=hz(m)*2.001;
+    const g2=ac.createGain();g2.gain.value=0.12;o2.connect(g2);g2.connect(g);o.connect(g);
+    g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+0.012);g.gain.exponentialRampToValueAtTime(vol*0.35,at+0.4);g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
+    g.connect(master);g.connect(conv);o.start(at);o2.start(at);o.stop(at+dur+0.05);o2.stop(at+dur+0.05);
+  }
+  const prog=[[60,64,67,71],[57,60,64,67],[53,57,60,64],[55,59,62,67]];   // Cmaj7 Am7 Fmaj7 G
+  const mel=[76,74,72,74,76,79,76,74, 72,71,69,71,72,76,74,72, 69,72,74,72,69,67,69,72, 71,74,71,67,69,71,74,76];
+  let bar=0;
+  for(let t=t0;t<t0+T;t+=beat*4,bar++){
+    const ch=prog[bar%4];
+    note(ch[0]-12,t,beat*4,0.16);note(ch[0]-24,t,beat*4,0.08);
+    for(let k=0;k<8;k++)note(ch[k%4]+(k>=4?12:0),t+k*beat/2,beat*1.6,0.045,'sine');
+    if(bar>=1&&t+beat*4<t0+T-2)for(let k=0;k<8;k+=1+(k%3===2)){const m=mel[(bar*8+k)%mel.length];note(m,t+k*beat/2,beat*1.2,0.07,'triangle')}
+  }
+}
+
+/* ---------- 首映＋錄製 ---------- */
+function pickMime(){
+  const list=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs="avc1,mp4a"','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+  if(!window.MediaRecorder)return null;
+  for(const m of list)try{if(MediaRecorder.isTypeSupported(m))return m}catch(e){}
+  return '';
+}
+let running=false,aborted=false;
+async function premiere(){
+  if(running)return;
+  const mime=pickMime();
+  if(mime===null||!cv.captureStream){$('status').textContent='這台手機的瀏覽器不支援錄影，請更新 iOS 後再試。';return}
+  running=true;aborted=false;$('status').textContent='';
+  const ac=new (window.AudioContext||window.webkitAudioContext)();await ac.resume();
+  const dest=ac.createMediaStreamDestination();
+  const out=ac.createGain();out.connect(ac.destination);out.connect(dest);
+  const T=total();
+  $('stage').classList.add('on');
+  frame(0);
+  const vs=cv.captureStream(30);
+  const stream=new MediaStream([...vs.getVideoTracks(),...dest.stream.getAudioTracks()]);
+  const opt={videoBitsPerSecond:4000000,audioBitsPerSecond:128000};if(mime)opt.mimeType=mime;
+  const rec=new MediaRecorder(stream,opt);const chunks=[];
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  const stopped=new Promise(r=>rec.onstop=r);
+  rec.start(1000);
+  music(ac,out,T);
+  const start=ac.currentTime+0.15;
+  await new Promise(res=>{
+    function loop(){
+      if(aborted)return res();
+      const t=ac.currentTime-start;
+      frame(Math.max(0,Math.min(T,t)));
+      if(t>=T+0.3)return res();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  });
+  rec.stop();await stopped;vs.getTracks().forEach(t=>t.stop());ac.close();
+  $('stage').classList.remove('on');running=false;
+  if(aborted){$('status').textContent='首映被中斷了，再按一次「開始首映」就好。';return}
+  const type=rec.mimeType||mime||'video/mp4';ext=type.includes('mp4')?'mp4':'webm';
+  blob=new Blob(chunks,{type:type.split(';')[0]});
+  if(blobURL)URL.revokeObjectURL(blobURL);blobURL=URL.createObjectURL(blob);
+  $('out').src=blobURL+'#t=0.1';
+  $('fmt').textContent=`影片格式：${ext.toUpperCase()}・${(blob.size/1048576).toFixed(1)} MB・約 ${Math.round(T)} 秒`;
+  $('setup').hidden=true;$('done').hidden=false;window.scrollTo(0,0);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)aborted=true});
+$('go').onclick=premiere;
+$('again').onclick=()=>{$('done').hidden=true;$('setup').hidden=false;premiere()};
+$('save').onclick=async()=>{
+  if(!blob)return;
+  const file=new File([blob],`vlog-1216.${ext}`,{type:blob.type});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'這一週的小日子'});return}
+  }catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=blobURL;a.download=file.name;document.body.appendChild(a);a.click();a.remove();
+};
+
+/* ---------- 開始 ---------- */
+paper=makePaper();
+const still=new URLSearchParams(location.search).get('still');
+setTimeout(async()=>{
+  await prepare([0,1,2,3,4].map(demoImg));
+  if(still!==null){$('stage').classList.add('on');document.querySelector('#stage .tip').remove();frame(parseFloat(still)||0);window.__ready=true}
+},0);
+window.__frame=frame;window.__premiere=premiere;
+})();
+</script>
+</body>
+</html>
