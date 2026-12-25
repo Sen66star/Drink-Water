@@ -269,6 +269,16 @@ async function ensureTable(env) {
   // 🆘 求救碼（只能拿來發求救，不能做別的）和等待中的求救（20 秒內可取消）
   try { await env.DB.prepare("ALTER TABLE fam_users ADD COLUMN sos TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS sos_pending (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, lat REAL, lng REAL, at INTEGER NOT NULL, state TEXT NOT NULL)").run();
+  // 📍 位置加密：lockey＝這個人手機的公鑰（只能上鎖），lockid＝公鑰代號，sos_to＝位置只給哪位家人（link id，空白＝所有家人）
+  try { await env.DB.prepare("ALTER TABLE fam_users ADD COLUMN lockey TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE fam_users ADD COLUMN lockid TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE fam_users ADD COLUMN sos_to TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE sos_pending ADD COLUMN locs TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}
+  // 以前沒加密的位置一律清掉
+  await env.DB.batch([
+    env.DB.prepare("UPDATE stickers SET text = 'gone' WHERE sticker = 'sos' AND text LIKE '{%'"),
+    env.DB.prepare("UPDATE sos_pending SET lat = NULL, lng = NULL WHERE lat IS NOT NULL OR lng IS NOT NULL")
+  ]);
   // 手機裡才有的資料（圖鑑、種子袋、盆栽進度、開花次數、首頁夥伴）的備份，用還原碼可以拿回來
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS backup (id TEXT PRIMARY KEY, data TEXT NOT NULL, updated INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS daylog (uid TEXT NOT NULL, day TEXT NOT NULL, water INTEGER NOT NULL, goal INTEGER NOT NULL, times TEXT NOT NULL, PRIMARY KEY (uid, day))").run();
@@ -684,8 +694,8 @@ async function familyApi(action, b, env, h) {
     const linkIds = mineLinks.map(l => l.id);
     await photoSweep(env).catch(() => {});
     const stk = linkIds.length ? (await env.DB.prepare(`SELECT * FROM stickers WHERE link IN (${linkIds.map(() => "?").join(",")}) AND at > ? ORDER BY at DESC LIMIT 300`).bind(...linkIds, now - 30 * 86400000).all()).results || [] : [];
-    const stickers = stk.map(x => ({ id: x.id, link: x.link, mine: x.from_id === me, sticker: x.sticker, text: x.text || "", at: x.at, reply: x.reply || 0 }));
-    return json({ me: { name: user.name, summary: user.summary }, family, forMe, stickers, now }, 200, h);
+    const stickers = stk.map(x => ({ id: x.id, link: x.link, mine: x.from_id === me, sticker: x.sticker, text: x.sticker === "sos" && x.from_id === me ? "" : x.text || "", at: x.at, reply: x.reply || 0 }));   // 位置只給收的人
+    return json({ me: { name: user.name, summary: user.summary, lockid: user.lockid || "" }, family, forMe, stickers, now }, 200, h);
   }
 
   if (action === "invite") {
@@ -845,12 +855,31 @@ async function familyApi(action, b, env, h) {
       tok = [...crypto.getRandomValues(new Uint8Array(12))].map(x => "abcdefghjkmnpqrstuvwxyz23456789"[x % 31]).join("");
       await env.DB.prepare("UPDATE fam_users SET sos = ? WHERE id = ?").bind(tok, me).run();
     }
-    const cnt = await env.DB.prepare("SELECT COUNT(*) AS n FROM links WHERE a = ? OR b = ?").bind(me, me).first();
-    return json({ token: tok, families: (cnt && cnt.n) || 0 }, 200, h);
+    const ls = (await env.DB.prepare("SELECT * FROM links WHERE a = ? OR b = ?").bind(me, me).all()).results || [];
+    const people = [];
+    for (const x of ls) {
+      const u = await env.DB.prepare("SELECT name, lockid FROM fam_users WHERE id = ?").bind(otherOf(x, me)).first();
+      people.push({ link: x.id, name: myNickFor(x, me) || (u && u.name) || "家人", ready: !!(u && u.lockid) });
+    }
+    return json({ token: tok, families: ls.length, people, to: user.sos_to || "" }, 200, h);
+  }
+  // 📍 位置只給哪位家人看（空白＝所有家人）
+  if (action === "sosto") {
+    if (b.link && !l) return json({ error: "找不到這位家人" }, 404, h);
+    await env.DB.prepare("UPDATE fam_users SET sos_to = ? WHERE id = ?").bind(l ? l.id : "", me).run();
+    return json({ ok: true }, 200, h);
+  }
+  // 📍 登記我手機的公鑰（私鑰只在手機裡，不會傳上來）
+  if (action === "lockey") {
+    const pub = String(b.pub || "");
+    try { if (pub.length > 600) throw 0; await locKey(pub); } catch (e) { return json({ error: "鑰匙格式不對" }, 400, h); }
+    const lockid = await locKid(pub);
+    await env.DB.prepare("UPDATE fam_users SET lockey = ?, lockid = ? WHERE id = ?").bind(pub, lockid, me).run();
+    return json({ ok: true, lockid }, 200, h);
   }
   // 🆘 取消：誤觸時點自己手機上的通知
   if (action === "soscancel") {
-    const r = await env.DB.prepare("UPDATE sos_pending SET state = 'cancel' WHERE id = ? AND uid = ? AND state = 'wait'").bind(Number(b.pid) || 0, me).run();
+    const r = await env.DB.prepare("UPDATE sos_pending SET state = 'cancel', locs = '' WHERE id = ? AND uid = ? AND state = 'wait'").bind(Number(b.pid) || 0, me).run();
     const row = await env.DB.prepare("SELECT state FROM sos_pending WHERE id = ? AND uid = ?").bind(Number(b.pid) || 0, me).first();
     return json({ ok: true, cancelled: !!(r.meta && r.meta.changes), state: row ? row.state : "" }, 200, h);
   }
@@ -1233,6 +1262,29 @@ async function photoApi(action, b, env, h) {
 
 /* ---------- 🆘 緊急求救 ---------- */
 const SOS_WAIT = 20000;   // 敲下去之後等 20 秒才真的送出，這段時間可以取消
+const LOC_KEEP = 24 * 3600000;   // 位置留 24 小時就刪
+/* 📍 位置加密：用收件人手機的公鑰（RSA-OAEP）上鎖，伺服器自己也解不開；原始座標不寫進資料庫 */
+const locKey = pub => crypto.subtle.importKey("spki", Uint8Array.from(atob(pub), c => c.charCodeAt(0)), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]);
+async function locKid(pub) {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pub)));
+  return [...d.slice(0, 6)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+async function locLock(user, lat, lng) {
+  const c = new Uint8Array(await crypto.subtle.encrypt({ name: "RSA-OAEP" }, await locKey(user.lockey), new TextEncoder().encode(JSON.stringify({ lat, lng }))));
+  return `e1.${user.lockid}.${btoa(String.fromCharCode(...c))}`;
+}
+// 每位收得到位置的家人各鎖一份：{ link id: 密文 }
+async function locSeal(env, user, lat, lng) {
+  const links = (await env.DB.prepare("SELECT * FROM links WHERE a = ? OR b = ?").bind(user.id, user.id).all()).results || [], out = {};
+  for (const l of links) {
+    if (user.sos_to && user.sos_to !== l.id) continue;   // 只給指定的那位
+    try {
+      const u = await env.DB.prepare("SELECT lockey, lockid FROM fam_users WHERE id = ?").bind(l.a === user.id ? l.b : l.a).first();
+      if (u && u.lockey) out[l.id] = await locLock(u, lat, lng);
+    } catch (e) {}   // 鎖不起來就不附位置，通知照送
+  }
+  return Object.keys(out).length ? JSON.stringify(out) : "";
+}
 async function sosStart(q, env, ctx, h) {
   const tok = String(q.get("t") || "").trim();
   if (!/^[a-z0-9]{8,32}$/.test(tok)) return json({ error: "呼叫碼不對" }, 400, h);
@@ -1245,7 +1297,8 @@ async function sosStart(q, env, ctx, h) {
   const num = v => { const n = parseFloat(String(v || "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
   let lat = num(q.get("lat")), lng = num(q.get("lng"));
   if (lat === null || lng === null || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) { lat = null; lng = null; }
-  const r = await env.DB.prepare("INSERT INTO sos_pending (uid, lat, lng, at, state) VALUES (?, ?, ?, ?, 'wait')").bind(user.id, lat, lng, now).run();
+  const locs = lat === null ? "" : await locSeal(env, user, lat, lng).catch(() => "");
+  const r = await env.DB.prepare("INSERT INTO sos_pending (uid, locs, at, state) VALUES (?, ?, ?, 'wait')").bind(user.id, locs, now).run();
   const pid = r.meta.last_row_id;
   const self = await env.DB.prepare("SELECT * FROM subs WHERE id = ?").bind(user.id).first();
   if (self) await sendPush(JSON.parse(self.sub), { title: "📢 20 秒後會通知家人", body: "不是要找家人？點這則通知就會取消", tag: "sos-self", url: `./?from=push&sos_cancel=${pid}` }, env).catch(() => {});
@@ -1255,15 +1308,16 @@ async function sosStart(q, env, ctx, h) {
 async function sosDeliver(env, pid) {
   const row = await env.DB.prepare("SELECT * FROM sos_pending WHERE id = ?").bind(pid).first();
   if (!row || row.state !== "wait") return;
-  const lock = await env.DB.prepare("UPDATE sos_pending SET state = 'sent' WHERE id = ? AND state = 'wait'").bind(pid).run();
+  const lock = await env.DB.prepare("UPDATE sos_pending SET state = 'sent', locs = '' WHERE id = ? AND state = 'wait'").bind(pid).run();
   if (!lock.meta || !lock.meta.changes) return;   // 已經取消或送過了
   const user = await env.DB.prepare("SELECT * FROM fam_users WHERE id = ?").bind(row.uid).first();
   const links = (await env.DB.prepare("SELECT * FROM links WHERE a = ? OR b = ?").bind(row.uid, row.uid).all()).results || [];
-  const now = Date.now(), loc = row.lat !== null && row.lng !== null ? JSON.stringify({ lat: row.lat, lng: row.lng }) : "";
+  const now = Date.now();
+  let locs = {}; try { locs = JSON.parse(row.locs || "{}"); } catch (e) {}
   const name = (user && user.name) || "家人";
   let n = 0;
   for (const l of links) {
-    const other = l.a === row.uid ? l.b : l.a;
+    const other = l.a === row.uid ? l.b : l.a, loc = locs[l.id] || "";
     await env.DB.prepare("INSERT INTO stickers (link, from_id, to_id, sticker, at, text) VALUES (?, ?, ?, 'sos', ?, ?)").bind(l.id, row.uid, other, now, loc).run();
     const sub = await env.DB.prepare("SELECT * FROM subs WHERE id = ?").bind(other).first();
     const nick = (l.a === other ? l.nick_a : l.nick_b) || name;   // 用對方幫他取的暱稱
@@ -1274,6 +1328,7 @@ async function sosDeliver(env, pid) {
 }
 // 每分鐘的定時工作順便補送：等超過 25 秒還沒送出的求救
 async function sosSweep(env) {
+  await env.DB.prepare("UPDATE stickers SET text = 'gone' WHERE sticker = 'sos' AND at < ? AND text NOT IN ('', 'gone')").bind(Date.now() - LOC_KEEP).run().catch(() => {});   // 位置過期
   const rows = (await env.DB.prepare("SELECT id FROM sos_pending WHERE state = 'wait' AND at < ?").bind(Date.now() - SOS_WAIT - 5000).all()).results || [];
   for (const r of rows) await sosDeliver(env, r.id);
 }
