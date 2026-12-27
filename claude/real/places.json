@@ -160,7 +160,7 @@
 {"id":"sl","c":"獅子山","s":"自由城海灘","g":"beach","tz":"Africa/Freetown","la":8.48,"lo":-13.28,"hp":0.78,"z":"非洲","lite":1},
 {"id":"sm","c":"聖馬利諾","s":"瓜伊塔塔樓","g":"cobble","tz":"Europe/San_Marino","la":43.94,"lo":12.45,"hp":0.78,"z":"歐洲","lite":1},
 {"id":"sn","c":"塞內加爾","s":"戈雷島","g":"wood","tz":"Africa/Dakar","la":14.67,"lo":-17.4,"hp":0.78,"z":"非洲","lite":1},
-{"id":"so","c":"索馬利亞","s":"柏培拉","g":"beach","tz":"Africa/Mogadishu","la":10.44,"lo":45.01,"hp":0.78,"z":"非洲"},
+{"id":"so","c":"索馬利亞","s":"索馬利蘭老石樓","g":"sand","tz":"Africa/Mogadishu","la":9.56,"lo":44.06,"hp":0.78,"z":"非洲"},
 {"id":"sr","c":"蘇利南","s":"蘇利南雨林","g":"wood","tz":"America/Paramaribo","la":5.0,"lo":-55.6,"hp":0.78,"z":"美洲"},
 {"id":"ss","c":"南蘇丹","s":"朱巴","g":"grass","tz":"Africa/Juba","la":4.85,"lo":31.6,"hp":0.78,"z":"非洲","lite":1},
 {"id":"st","c":"聖多美","s":"聖多美碼頭","g":"wood","tz":"Africa/Sao_Tome","la":0.34,"lo":6.73,"hp":0.78,"z":"非洲"},

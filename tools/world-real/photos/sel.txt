@@ -189,4 +189,4 @@ SS w0 grass 朱巴
 CG w0 meadow 桑加雨林
 GQ w1 wood 馬拉博
 KM w0 wood 莫洛尼港
-SO w0 beach 柏培拉
+SO 4 sand 索馬利蘭老石樓
