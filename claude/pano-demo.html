@@ -2,41 +2,54 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<title>置身其中・360 度實景試看</title>
+<title>置身其中・環遊 40 國</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com; base-uri 'none'; form-action 'none'">
+<script src="pano/boot.js"></script>
+<link rel="modulepreload" href="pano/pano.js">
 <style>
-/* 試看範本：不連喝水啦伺服器、不動正式版資料。全景照片：Poly Haven（CC0）。 */
+/* 試看範本：不連喝水啦伺服器、不動正式版資料。照片來源見 pano/credits.html */
 :root{--ink:#17263a;--accent:#1769b8}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#edf2fa;font:16px/1.5 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#dfe8f2;font:16px/1.5 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
 #app{position:fixed;inset:0;max-width:480px;margin:auto;overflow:hidden}
 #gl{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #shade{position:absolute;inset:0 0 auto;height:170px;pointer-events:none;background:linear-gradient(#0a1a3080,#0a1a3000)}
-#ui{position:absolute;inset:0;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 14px);display:flex;flex-direction:column;pointer-events:none;transition:opacity .6s}
-#ui button{pointer-events:auto}
-.fly #ui{opacity:0}
-.head{color:#fff;text-shadow:0 1px 9px #0a1a30b0}
+#ui{position:absolute;inset:0;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;pointer-events:none;transition:opacity .35s}
+#ui button,#ui a{pointer-events:auto}
+.fly .head{opacity:0}
+.head{color:#fff;text-shadow:0 1px 9px #0a1a30b0;transition:opacity .35s;padding-right:112px}
 h1{margin:0;font-size:36px;line-height:1.1;font-weight:800}
-.spot{font-size:16px;font-weight:600}.now{font-size:14px;font-weight:600;min-height:21px;font-variant-numeric:tabular-nums}
+.spot{font-size:16px;font-weight:600;line-height:1.35;text-wrap:balance}.now{font-size:14px;font-weight:600;min-height:21px;font-variant-numeric:tabular-nums}
 .chip{background:#ffffffe0;border-radius:999px;min-height:44px;padding:0 14px;font-weight:700;font-size:14px;box-shadow:0 3px 12px #0a1a3030;white-space:nowrap}
-.chip.on{outline:2px solid #ffb400;outline-offset:-2px;background:#fff}
-#pl{display:flex;gap:7px;margin-top:9px}
+#go{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 12px);display:flex;flex-direction:column;gap:8px;align-items:stretch}
 .sp{flex:1}
 .row{display:flex;gap:8px;margin-bottom:9px;justify-content:center}
 #back{align-self:center;margin-bottom:9px;opacity:0;transition:opacity .3s;pointer-events:none!important}
 #back.show{opacity:1;pointer-events:auto!important}
-#drink{width:100%;height:58px;border-radius:29px;background:#ffffffef;color:var(--accent);font-size:20px;font-weight:800;box-shadow:0 6px 20px #0a1a3055;position:relative;overflow:hidden}
+#drink{width:100%;height:58px;flex:none;border-radius:29px;background:#ffffffef;color:var(--accent);font-size:20px;font-weight:800;box-shadow:0 6px 20px #0a1a3055;position:relative;overflow:hidden}
 #drink i{position:absolute;inset:0 auto 0 0;width:0;background:#bfe3ff;transition:width .6s}#drink b{position:relative}
 #drink:active,.chip:active{transform:scale(.97)}
 :focus-visible{outline:3px solid #ffb400;outline-offset:2px}
 #say{position:absolute;left:0;top:0;max-width:240px;width:max-content;background:#fff;border-radius:16px;padding:8px 13px;font-size:15px;font-weight:600;line-height:1.4;box-shadow:0 5px 18px #0a1a3040;opacity:0;transition:opacity .25s;pointer-events:none;text-wrap:balance}
 #say.on{opacity:1}
 #say::after{content:"";position:absolute;left:var(--tail,50%);bottom:-6px;width:14px;height:14px;margin-left:-7px;background:#fff;transform:rotate(45deg);border-radius:3px}
-#cr{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 14px);font-size:13px;color:#ffffffd0;text-align:right;line-height:1.35;text-shadow:0 1px 6px #0a1a30c0}
+#cr{font-size:13px;color:#ffffffd8;text-align:center;line-height:1.35;text-shadow:0 1px 5px #0a1a30e0;margin-top:7px;min-height:18px}#cr a{color:inherit;text-decoration:none;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hq{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 118px);font-size:13px;color:#ffffffd8;text-shadow:0 1px 6px #0a1a30c0}
+#sheet{position:absolute;inset:0;background:#0a1a3066;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;display:flex;align-items:flex-end}
+#sheet.on{opacity:1;visibility:visible}
+#card{background:#f7fafd;width:100%;max-height:80%;border-radius:24px 24px 0 0;display:flex;flex-direction:column;transform:translateY(30px);transition:transform .25s}
+#sheet.on #card{transform:none}
+#card header{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 8px 20px}#card h2{margin:0;font-size:20px}
+#list{overflow:auto;padding:0 16px calc(env(safe-area-inset-bottom) + 20px);-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#list h3{font-size:14px;margin:12px 4px 6px;color:#4a5d75}#list small{margin-left:6px;font-size:13px;font-weight:600}
+#list div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#list button{min-height:48px;border-radius:14px;background:#fff;font-size:14px;font-weight:700;box-shadow:0 1px 4px #0a1a3018;display:flex;align-items:center;gap:6px;padding:4px 8px;text-align:left;line-height:1.2}
+#list i{font-style:normal;font-size:20px}#list .on{outline:2px solid #ffb400}#list .got{background:#e2f6df}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body class="fly">
@@ -45,13 +58,14 @@ h1{margin:0;font-size:36px;line-height:1.1;font-weight:800}
   <div id="say" role="status"></div>
   <div id="ui">
     <div class="head"><h1 id="country"></h1><div class="spot" id="spot"></div><div class="now" id="now"></div></div>
-    <div id="pl"></div>
     <div class="sp"></div>
     <button class="chip" id="back">🌱 回到茶芽精</button>
     <div class="row"><button class="chip" id="tilt">🧭 轉動手機環顧</button><button class="chip" id="snd">🔈 開聲音</button></div>
-    <button id="drink"><i id="fill"></i><b id="dl"></b></button>
+    <button id="drink"><i id="fill"></i><b id="dl">我喝了 💧</b></button>
+    <div id="cr"><a href="pano/credits.html" id="by">照片來源</a></div>
   </div>
-  <div id="cr"><span id="hq">高畫質載入中…</span><br>照片 Poly Haven<br>天氣 Open-Meteo</div>
+  <div id="go"><button class="chip" id="all">🌍 選國家</button><button class="chip" id="next">✈️ 下一國</button></div><span id="hq"></span>
+  <div id="sheet" role="dialog" aria-label="選國家"><div id="card"><header><h2 id="cnt"></h2><button class="chip" id="shut">關閉</button></header><div id="list"></div></div></div>
 </div>
 <script type="module" src="pano/pano.js"></script>
 </body>
