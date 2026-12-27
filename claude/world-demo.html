@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>小島環遊世界・試看</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<style>
+/* 試看範本：不連伺服器、不動正式版資料。圖在 world/，由程式建模算圖。 */
+:root{--ink:#17324a;--sub:#4d6a80;--card:#fff;--accent:#1f7fd6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1a3c;font:16px/1.5 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+#app{position:fixed;inset:0;max-width:480px;margin:auto;overflow:hidden;touch-action:none}
+
+/* 每個國家一組：天空、遠景、中景 */
+.place{position:absolute;inset:0;opacity:0;transition:opacity 1.1s}
+.place.on{opacity:1}
+.sky{position:absolute;inset:-6%}
+.L{position:absolute;left:50%;top:50%;height:113%;aspect-ratio:1000/1900;transform:translate(-50%,-50%);will-change:transform;pointer-events:none}
+.L img{width:100%;height:100%;display:block}
+.sun{position:absolute;border-radius:50%}
+.cl{position:absolute;width:52%;animation:drift 90s linear infinite}
+.cl.b{width:34%;animation-duration:130s;opacity:.9}
+@keyframes drift{from{transform:translateX(-160%)}to{transform:translateX(330%)}}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+
+/* 小島 */
+#isle{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 118px);width:min(103vw,490px);aspect-ratio:1000/900;margin-left:calc(min(103vw,490px)/-2);will-change:transform}
+#float{position:absolute;inset:0;animation:bob 6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-7px)}}
+#float .g{position:absolute;inset:0;width:100%;opacity:0;transition:opacity 1.1s}
+#float .g.on{opacity:1}
+.it{position:absolute;transform:translate(-50%,-100%);transform-origin:50% 100%}
+.it img{display:block;width:100%;position:relative}
+.it::before{content:"";position:absolute;left:50%;bottom:var(--sb,1%);width:var(--sw,80%);height:var(--sh,13%);border-radius:50%;background:#0a2a1266;filter:blur(4px);transform:translate(-34%,38%)}
+.hop img{animation:hop .6s ease}
+@keyframes hop{0%,100%{transform:none}20%{transform:scale(1.08,.9)}50%{transform:translateY(-22px) scale(.96,1.05)}80%{transform:scale(1.05,.94)}}
+#pot{left:50%;top:64%;width:31%;z-index:3;--sb:14%;--sw:62%}
+#bud{left:71%;top:66%;width:25%;z-index:3;--sw:52%;--sh:9%;transition:left 1.5s ease-in,top 1.5s ease-in,width 1.5s ease-in,opacity .5s 1s}
+#bud.gone{left:112%;top:18%;width:5%;opacity:0;pointer-events:none}
+#c1{left:28%;top:63%;width:14%;z-index:4}#c2{left:40.5%;top:70%;width:13%;z-index:5}
+.sv{z-index:2;opacity:0;transition:opacity .3s}
+.sv.on{opacity:1}
+.sv.new img{animation:land 1s cubic-bezier(.3,1.5,.5,1)}
+@keyframes land{0%{transform:translateY(-190px) scale(.5)}60%{transform:translateY(0) scale(1.1,.88)}100%{transform:none}}
+#s_gr{left:27%;top:48%;width:13.5%}#s_jp{left:74%;top:47.5%;width:14.5%}#s_is{left:14.5%;top:55.5%;width:13%}
+
+/* 前景葉子：最靠近眼睛，稍微失焦 */
+#front{position:absolute;left:50%;bottom:-3%;width:128%;margin-left:-64%;filter:blur(1.6px);pointer-events:none;will-change:transform}
+#front img{width:100%;display:block;transition:filter 1.1s}
+
+/* 介面 */
+#ui{position:absolute;inset:0;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-direction:column;align-items:center;pointer-events:none}
+#ui>*{pointer-events:auto}
+.top{width:100%;display:flex;gap:8px;justify-content:space-between}
+.chip{background:#ffffffe6;border-radius:999px;min-height:44px;padding:0 15px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px;box-shadow:0 3px 10px #0a1f3a26}
+.num{font-size:58px;line-height:1.05;font-weight:800;margin-top:8px;color:var(--t);transition:color 1s;font-variant-numeric:tabular-nums}
+.num small{font-size:24px;opacity:.75}
+.lab{font-size:14px;font-weight:600;color:var(--t);transition:color 1s}
+#say{margin-top:10px;background:var(--card);border-radius:18px;padding:9px 16px;font-size:15px;font-weight:600;line-height:1.45;max-width:320px;text-align:center;text-wrap:balance;box-shadow:0 5px 16px #0a1f3a2b}
+#say.pop{animation:pop .35s}
+@keyframes pop{0%{transform:scale(.88)}70%{transform:scale(1.03)}}
+.sp{flex:1;pointer-events:none!important}
+.try{display:flex;gap:8px;margin-bottom:10px}
+.try .chip{font-size:14px;padding:0 13px;background:#ffffffd9}
+#drink{width:100%;height:56px;border-radius:28px;background:#fff;color:var(--accent);font-size:20px;font-weight:800;box-shadow:0 6px 18px #0a1f3a33}
+#drink:active,.chip:active{transform:scale(.97)}
+:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
+
+/* 護照 */
+#pass{position:absolute;inset:0;background:#0a1c33a6;display:none;align-items:flex-end;z-index:20}
+#pass.on{display:flex}
+.book{width:100%;background:#fbf4e4;border-radius:26px 26px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 20px);animation:up .35s}
+@keyframes up{from{transform:translateY(60%)}}
+.book h2{margin:0 0 4px;font-size:22px}
+.book p{margin:0 0 14px;font-size:14px;color:#6a5a44}
+.st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.st div{background:#fff;border-radius:16px;padding:10px 6px;text-align:center;font-size:14px;font-weight:700}
+.st img{width:80%;aspect-ratio:1;object-fit:contain;display:block;margin:0 auto 4px}
+.st .no img{filter:brightness(0) opacity(.16)}
+.st .no{color:#8d8371}
+.book button{margin-top:16px;width:100%;height:50px;border-radius:25px;background:#1f7fd6;color:#fff;font-weight:800}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="world"></div>
+  <div id="isle"><div id="float">
+    <img class="g" id="g_day" src="world/isl_day.webp" alt=""><img class="g" id="g_dusk" src="world/isl_dusk.webp" alt=""><img class="g" id="g_night" src="world/isl_night.webp" alt="">
+    <div class="it sv" id="s_gr"><img src="world/sv_gr.webp" alt="藍頂小屋"></div>
+    <div class="it sv" id="s_jp"><img src="world/sv_jp.webp" alt="小鳥居"></div>
+    <div class="it sv" id="s_is"><img src="world/sv_is.webp" alt="海鸚玩偶"></div>
+    <button class="it" id="pot" aria-label="茶芽盆栽"><img src="plants/tea_leaf.webp" alt=""></button>
+    <button class="it" id="bud" aria-label="茶芽精"><img src="plants/tea_idle.webp" alt=""></button>
+    <button class="it" id="c1" aria-label="小黃雞"><img src="pets/chick-yellow.webp" alt=""></button>
+    <button class="it" id="c2" aria-label="小白雞"><img src="pets/chick-white.webp" alt=""></button>
+  </div></div>
+  <div id="front"><img src="world/leaves.webp" alt=""></div>
+
+  <div id="ui">
+    <div class="top"><span class="chip" id="where"></span><button class="chip" id="open"><span>📖 護照 <span id="pn">0</span>/3</span></button></div>
+    <div class="num"><span id="n">0</span><small> / 3</small></div>
+    <div class="lab">今天喝了（試看版 3 杯就達標）</div>
+    <div id="say" role="status"></div>
+    <div class="sp"></div>
+    <div class="try"><button class="chip" id="tilt">📱 開啟傾斜</button><button class="chip" id="next">✈️ 跳到明天</button></div>
+    <button id="drink">我喝了 💧</button>
+  </div>
+  <div id="pass" role="dialog" aria-label="旅行護照"><div class="book"><h2>旅行護照</h2><p>每天喝滿水，夥伴就帶回當地的紀念品。</p><div class="st" id="st"></div><button id="close">回到小島</button></div></div>
+</div>
+
+<script>
+{
+const $ = i => document.getElementById(i);
+const P = [
+  {id:"gr", name:"希臘・聖托里尼", light:"day", t:"#12324d", sky:"linear-gradient(#58b2f2,#a9dcfb 48%,#e9f7ff 62%)", item:"藍頂小屋",
+   hi:"今天飄到希臘，滿山都是白房子！", out:"我去巷子裡逛逛，再喝兩杯就回來！"},
+  {id:"jp", name:"日本・京都", light:"dusk", t:"#4d1f2c", sky:"linear-gradient(#f59a7c,#ffc79a 42%,#ffe6bd 60%,#a08f42 72%)", item:"小鳥居",
+   hi:"今天在京都，楓葉紅得正好 🍁", out:"我去爬石階看塔，再喝兩杯就回來！"},
+  {id:"is", name:"冰島", light:"night", t:"#ffffff", sky:"linear-gradient(#0d1740,#1c3672 45%,#3a6a96 60%,#1f4a4c 74%)", item:"海鸚玩偶",
+   hi:"今天在冰島，抬頭看，是極光！", out:"我去找海鸚，再喝兩杯就回來！"}
+];
+const W = $("world");
+W.innerHTML = P.map(p => `<div class="place" id="p_${p.id}"><div class="sky" data-d="4" style="background:${p.sky}">${
+  p.id==="gr" ? `<i class="sun" style="right:12%;top:17%;width:74px;height:74px;background:#ffe27a;box-shadow:0 0 0 20px #fff3b455,0 0 70px 30px #fff6c988"></i>` :
+  p.id==="jp" ? `<i class="sun" style="left:50%;top:24%;width:150px;height:150px;margin-left:-20px;background:#ff7d5c;box-shadow:0 0 90px 34px #ffb08a99"></i>` :
+  `<canvas id="aur"></canvas>`}</div>${
+  p.id==="is" ? "" : `<div class="L" data-d="9" style="${p.id==="jp"?"filter:sepia(.5) hue-rotate(-28deg) saturate(1.6)":""}"><img class="cl" src="world/cloud.webp" alt="" style="top:19%;left:0;height:auto;animation-delay:-38s"><img class="cl b" src="world/cloud.webp" alt="" style="top:29%;left:0;height:auto;animation-delay:-20s"></div>`}
+  <div class="L" data-d="13"><img src="world/${p.id}_far.webp" alt=""></div>
+  <div class="L" data-d="26"><img src="world/${p.id}_mid.webp" alt=""></div></div>`).join("");
+
+/* ---- 傾斜視差：data-d 是最大位移（px），越近越大 ---- */
+const layers = [...document.querySelectorAll("[data-d]")].map(e => [e, +e.dataset.d, e.classList.contains("L")]);
+let tx=0, ty=0, x=0, y=0, manual=0, sensor=false, base=null;
+const clamp = v => Math.max(-1, Math.min(1, v));
+function frame(ms){
+  if (!sensor && ms - manual > 2500){ tx = Math.sin(ms/3800)*.55; ty = Math.sin(ms/5200)*.35; }   // 沒開傾斜時慢慢飄，也看得出深度
+  x += (tx-x)*.08; y += (ty-y)*.08;
+  for (const [e,d,c] of layers) e.style.transform = `${c?"translate(-50%,-50%) ":""}translate3d(${(-x*d).toFixed(2)}px,${(-y*d*.6).toFixed(2)}px,0)`;
+  $("isle").style.transform = `translate3d(${(x*6).toFixed(2)}px,${(y*4).toFixed(2)}px,0)`;
+  $("front").style.transform = `translate3d(${(x*30).toFixed(2)}px,${(y*16).toFixed(2)}px,0)`;
+  if (cur===2) aurora(ms);
+  requestAnimationFrame(frame);
+}
+function onTilt(e){
+  if (e.gamma==null) return;
+  if (!sensor){ sensor = true; $("tilt").textContent = "📱 傾斜已開啟"; }
+  if (!base) base = [e.gamma, e.beta];
+  base[0] += (e.gamma-base[0])*.004; base[1] += (e.beta-base[1])*.004;   // 換姿勢後慢慢回正
+  tx = clamp((e.gamma-base[0])/22); ty = clamp((e.beta-base[1])/22);
+}
+$("tilt").onclick = async () => {
+  try {
+    if (window.DeviceOrientationEvent?.requestPermission && await DeviceOrientationEvent.requestPermission() !== "granted") throw 0;
+    addEventListener("deviceorientation", onTilt);
+    setTimeout(() => { if (!sensor) say("這裡讀不到傾斜，用手指在畫面上拖曳也看得到深度。"); }, 1200);
+  } catch { say("沒有開啟傾斜權限，用手指在畫面上拖曳也看得到深度。"); }
+};
+$("app").addEventListener("pointermove", e => {
+  if (sensor || (e.pointerType!=="mouse" && !e.buttons)) return;
+  const r = $("app").getBoundingClientRect(); manual = performance.now();
+  tx = clamp((e.clientX-r.left)/r.width*2-1); ty = clamp((e.clientY-r.top)/r.height*2-1);
+});
+
+/* ---- 極光 ---- */
+const cv = $("aur"), g = cv.getContext("2d"); cv.width = 220; cv.height = 420;
+const stars = Array.from({length:70}, (_,i) => [(i*83.7)%220, (i*47.3)%210, .4+(i%5)*.16, i]);
+let last = 0;
+function aurora(ms){
+  if (ms-last < 40) return; last = ms;
+  const t = ms/1000; g.clearRect(0,0,220,420);
+  for (const [a,b,r,i] of stars){ g.globalAlpha = .45+.45*Math.sin(t*1.3+i); g.fillStyle = "#fff"; g.beginPath(); g.arc(a,b,r,0,7); g.fill(); }
+  g.globalCompositeOperation = "lighter";
+  for (let k=0;k<3;k++) for (let i=0;i<220;i+=2){
+    const q = i/220*6, yy = 108+k*24+Math.sin(q+t*.35+k*1.7)*24+Math.sin(q*2.3-t*.22+k)*9, h = 72+26*Math.sin(q*1.7+t*.5+k);
+    const v = g.createLinearGradient(0,yy-h,0,yy+12), c = k===1 ? "120,150,255" : "70,255,180";
+    v.addColorStop(0,`rgba(${k===2?"190,110,255":c},0)`); v.addColorStop(.72,`rgba(${c},.34)`); v.addColorStop(1,`rgba(${c},0)`);
+    g.globalAlpha = .5+.35*Math.sin(q*3+t*.8+k*2); g.fillStyle = v; g.fillRect(i,yy-h,2,h+12);
+  }
+  g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+}
+
+/* ---- 玩法 ---- */
+let cur = 0, n = 0; const got = new Set();
+function say(s){ const e = $("say"); e.textContent = s; e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop"); }
+function hop(e){ e.classList.remove("hop"); void e.offsetWidth; e.classList.add("hop"); }
+function go(i){
+  cur = i; n = 0; const p = P[i];
+  P.forEach((q,j) => $("p_"+q.id).classList.toggle("on", j===i));
+  for (const l of ["day","dusk","night"]) $("g_"+l).classList.toggle("on", l===p.light);
+  const tone = {day:"none", dusk:"sepia(.18) saturate(1.1) brightness(.98)", night:"brightness(.74) saturate(.85) hue-rotate(8deg)"}[p.light];
+  document.querySelectorAll(".it img").forEach(e => e.style.filter = tone);
+  $("front").firstElementChild.style.filter = {day:"none", dusk:"sepia(.45) saturate(1.2) hue-rotate(-12deg)", night:"brightness(.34) saturate(.8) hue-rotate(30deg)"}[p.light];
+  $("ui").style.setProperty("--t", p.t);
+  $("where").textContent = "📍 "+p.name; $("n").textContent = 0; $("bud").classList.remove("gone"); $("drink").textContent = "我喝了 💧"; say(p.hi);
+}
+$("drink").onclick = () => {
+  if (n>=3) return go((cur+1)%3);
+  n++; $("n").textContent = n; hop($("pot")); const p = P[cur];
+  if (n===1){ $("bud").classList.add("gone"); say("「"+p.out+"」"); }
+  if (n===2) say("再一杯，茶芽精就帶著東西回來了。");
+  if (n===3){
+    $("bud").classList.remove("gone"); const fresh = !got.has(p.id); got.add(p.id); $("pn").textContent = got.size;
+    say(`回來了！帶了${p.item}給你，擺在小島上。`);
+    const s = $("s_"+p.id); setTimeout(() => { s.classList.add("on"); if (fresh){ s.classList.add("new"); setTimeout(() => s.classList.remove("new"), 1100); } hop($("c1")); hop($("c2")); }, 1300);
+    $("drink").textContent = "明天去哪裡？✈️";
+  }
+};
+$("next").onclick = () => go((cur+1)%3);
+for (const i of ["pot","bud","c1","c2"]) $(i).onclick = () => hop($(i));
+$("open").onclick = () => { $("st").innerHTML = P.map(p => `<div class="${got.has(p.id)?"":"no"}"><img src="world/sv_${p.id}.webp" alt="">${got.has(p.id)?p.item:p.name.split("・").pop()}</div>`).join(""); $("pass").classList.add("on"); };
+$("close").onclick = () => $("pass").classList.remove("on");
+$("pass").onclick = e => { if (e.target===$("pass")) $("pass").classList.remove("on"); };
+
+const q = new URLSearchParams(location.search).get("p");
+go(Math.max(0, P.findIndex(p => p.id===q)));
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
