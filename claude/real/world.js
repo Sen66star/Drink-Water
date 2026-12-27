@@ -60,7 +60,7 @@ const load=new Map();       // 只留最近看過的 3 個地方，省記憶體
 function get(p){ let v=load.get(p.id); if(v){ load.delete(p.id); load.set(p.id,v); return v; }
   v=Promise.all([img(`real/w/${p.id}.webp`),img(`real/w/${p.id}_d.jpg`),img(`real/${G[p.g].i}.webp`)]).then(([a,b])=>({ar:a.width/a.height,a:tex(a),b:tex(b),im:a})); load.set(p.id,v);
   if(load.size>4){ const [k,o]=load.entries().next().value; load.delete(k); o.then(t=>{ if(t!==tx0){ gl.deleteTexture(t.a); gl.deleteTexture(t.b); } }).catch(()=>{}); } v.catch(()=>load.delete(p.id)); return v; }
-const S=new Spirit($("sp3")), S2=new Spirit($("pcs")); S2.resize(180,200,2);
+const S=new Spirit($("sp3")), S2=new Spirit($("pcs")); S2.resize(180,200,2); for(const s of [S,S2]) s.fur=s.furTo=0;   // 光滑版
 let W=1,H=1; const size=()=>{ W=A.clientWidth; H=A.clientHeight; const q=[2,1.5,1][lvl()], r=Math.min(devicePixelRatio||1,q); cv.width=W*r; cv.height=H*r; gl.viewport(0,0,cv.width,cv.height); S.resize(W,H,Math.min(devicePixelRatio||1,[2.5,2,1.5][lvl()])); }; function lvl(){ return S.lvl||0; } addEventListener("resize",size); size();
 
 /* ---------- 傾斜 ---------- */
@@ -141,12 +141,12 @@ async function travel(p,show=true){
   goal=null; hv.x=hv.z=0; behind=false; sunk=sunkTo=0; Object.assign(tea,HOME); S.yaw=-.15; S.faceTo=-.15; S.setStamp(null); S.opacity=show?1:0; zoom=1.5; zoomTo=1; cloudTo=0; await wait(1100); A.classList.remove("fly"); await wait(700); busy=false; return true;
 }
 const edge=()=>{ const k=G[cur.g]; return k.wall?.27:.05; };
-async function leave(p){   // 揮手 → 轉身往風景裡跑 → 回頭再看一眼 → 跑到盡頭
-  busy=true; S.faceTo=-.1; S.play("wave"); say("我出門囉！"); await wait(1450); $("say").classList.remove("on"); S.faceTo=null;
-  const z=edge(), a={x:.66,z:z+(HOME.z-z)*.34}; await runTo(a); await face(-.2,420); S.play("wave"); S.mood=1.3; await wait(1350); S.faceTo=null;
+async function leave(p){   // 轉身往風景裡跑 → 回頭看一眼 → 跑到盡頭。全程不講話
+  busy=true; $("say").classList.remove("on"); S.faceTo=null; S.act=""; S.mood=0;
+  const z=edge(), a={x:.66,z:z+(HOME.z-z)*.34}; await runTo(a); await face(-.2,1150); S.faceTo=null;
   if(G[p.g].soft){ setTimeout(()=>{ const t0=performance.now(), f=()=>{ S.opacity=Math.max(0,1-(performance.now()-t0)/700); if(S.opacity>0) requestAnimationFrame(f); }; f(); },900); await runTo({x:.55,z:-.34},{stop:false}); hv.x=hv.z=0; }
   else { await runTo({x:.57,z},{stop:false}); S.play("joy"); S.actT=9; S.jv=G[p.g].wall?6.2:4.9; goal={to:{x:.52,z:z-.10},stop:false,v:2,ok(){},t:0}; await wait(G[p.g].wall?390:310); behind=true; sunkTo=3.6; await wait(620); goal=null; hv.x=hv.z=0; }
-  S.opacity=0; behind=false; sunk=sunkTo=0; busy=false; if(!visit&&n<3) say("茶芽精出門逛"+p.s+"了，再喝兩杯就回來。",potI);
+  S.opacity=0; behind=false; sunk=sunkTo=0; busy=false;
 }
 async function comeBack(p){
   busy=true; $("say").classList.remove("on"); const c=stamp(p,(await get(p)).im); S.setStamp(c); S.faceTo=null; const z=edge();
@@ -161,12 +161,11 @@ async function goHome(){ visit=0; const away=n===1||n===2; if(await travel(mine(
 async function newDay(p=null){ if(p) free=p; else { free=null; day++; } n=0; visit=0; if(await travel(mine())){ say(hiOf(mine())); get(at(day+1)).catch(()=>{}); } }
 $("drink").onclick=async()=>{ if(busy) return; if(visit) return goHome(); if(n>=3) return newDay(); const p=mine(); n++; label(); hop($("pot"));
   if(n===1) await leave(p);
-  if(n===2){ $("ph").style.backgroundImage=`url(real/w/${p.id}.webp)`; S2.fur=S2.furTo=S.furTo; S2.faceTo=-.35; S2.yaw=-.35; S2.play("wave"); S2.mood=0; $("pt").textContent=`${p.c}・${p.s}。${PC[(p.id.charCodeAt(0)*3+p.id.charCodeAt(1))%PC.length]}`; $("card").classList.add("on"); }
+  if(n===2){ $("ph").style.backgroundImage=`url(real/w/${p.id}.webp)`; S2.faceTo=-.35; S2.yaw=-.35; S2.play("wave"); S2.mood=0; $("pt").textContent=`${p.c}・${p.s}。${PC[(p.id.charCodeAt(0)*3+p.id.charCodeAt(1))%PC.length]}`; $("card").classList.add("on"); }
   if(n===3) await comeBack(p); };
 $("fam").onclick=async e=>{ const b=e.target.closest("button"); if(!b||busy) return; const i=+b.dataset.i; if(i===visit) return; if(!i) return goHome(); visit=i; const p=whoAt(i); if(!await travel(p,false)){ visit=0; return; }
   busy=true; Object.assign(tea,{x:-.18,z:.66}); S.faceTo=null; S.yaw=1.3; S.opacity=1; await runTo(HOME); S.faceTo=-.35; S.play("wave"); S.mood=1.6; say(`跑來${p.c}找${WHO[i][0]}玩！`); await wait(1600); busy=false; };
 $("next").onclick=()=>{ if(!busy) newDay(); };
-$("look").onclick=()=>{ S.furTo=S.furTo?0:1; if(!busy&&S.opacity) S.play("joy"); if(!busy) say(S.furTo?"毛茸茸版！":"光滑版！",tea,1800); };
 $("bud").onclick=()=>{ if(busy||!S.opacity) return; S.play("joy"); S.mood=1.4; };
 for(const i of ["pot","c1","c2"]) $(i).onclick=()=>hop($(i));
 $("card").onclick=()=>$("card").classList.remove("on");
