@@ -47,14 +47,31 @@ def stone():   # 京都：石板路，傍晚微濕
     r=N(n,'ShaderNodeMapRange'); r.inputs[1].default_value=.35; r.inputs[2].default_value=.65; r.inputs[3].default_value=.28; r.inputs[4].default_value=.7; l.new(d.outputs['Fac'],r.inputs[0]); l.new(r.outputs[0],b.inputs['Roughness'])
     a=N(n,'ShaderNodeMath',operation='MULTIPLY_ADD'); a.inputs[1].default_value=-1.; l.new(br.outputs['Fac'],a.inputs[0]); l.new(d.outputs['Fac'],a.inputs[2]); bu=N(n,'ShaderNodeBump',i_Strength=.55,i_Distance=.05); l.new(a.outputs[0],bu.inputs['Height']); l.new(bu.outputs[0],b.inputs['Normal'])
     surf(lambda x,y:0*x+.02*np.sin(x*.8),-9,9,-9,7,60,60,m); lamp(-3,6,2.6,230,'#ff9a45',.5); lamp(4.5,7,2.4,170,'#ff9a45',.5)
-def sand():   # 埃及：風吹出來的沙紋
-    go(0,3.4,'#ffe6bd',.6,'#9db4e6',(math.radians(64),0,math.radians(-50)))
-    m,n,l,b=nm('s'); g=N(n,'ShaderNodeNewGeometry'); d=N(n,'ShaderNodeTexNoise',i_Scale=1.1,i_Detail=6); l.new(g.outputs['Position'],d.inputs['Vector']); c=ramp(n,((.3,'#b98f52'),(.7,'#d8b174'))); l.new(d.outputs['Fac'],c.inputs[0]); l.new(c.outputs[0],b.inputs['Base Color']); b.inputs['Roughness'].default_value=.95
+def sand(pale=False):   # 埃及：風吹出來的沙紋
+    go(0,3.4,'#fff2dc' if pale else '#ffe6bd',.75 if pale else .6,'#b8d4f2' if pale else '#9db4e6',(math.radians(64),0,math.radians(-50)))
+    m,n,l,b=nm('s'); g=N(n,'ShaderNodeNewGeometry'); d=N(n,'ShaderNodeTexNoise',i_Scale=1.1,i_Detail=6); l.new(g.outputs['Position'],d.inputs['Vector']); c=ramp(n,((.3,'#dccaa8'),(.7,'#f3e8d0')) if pale else ((.3,'#b98f52'),(.7,'#d8b174'))); l.new(d.outputs['Fac'],c.inputs[0]); l.new(c.outputs[0],b.inputs['Base Color']); b.inputs['Roughness'].default_value=.95
     f=N(n,'ShaderNodeTexNoise',i_Scale=130,i_Detail=2); l.new(g.outputs['Position'],f.inputs['Vector']); bu=N(n,'ShaderNodeBump',i_Strength=.6,i_Distance=.015); l.new(f.outputs['Fac'],bu.inputs['Height']); l.new(bu.outputs[0],b.inputs['Normal'])
     def h(x,y):
         q=y*17+2.6*np.sin(x*.8+.4*y)+1.5*np.sin(x*1.9-y*.7)+.8*np.sin(x*4.1+y*1.3)+.4*np.sin(x*9+y*3); amp=.55+.45*np.sin(x*.55+y*.8); w=(np.sin(q)*.5+.5)**1.5; return .030*w*amp+.14*np.sin(x*.33+.5)*np.cos(y*.3)
     surf(h,-9,9,-9,6.5,1100,1300,m)
-    for i in range(26): ball(RR.uniform(-6,6),RR.uniform(-5,5.5),.03,RR.uniform(.03,.085),mat('#8d7350',bump=.8,scale=9),(1.2,1,.7),sub=2,lump=.3)
+    for i in range(26): ball(RR.uniform(-6,6),RR.uniform(-5,5.5),.03,RR.uniform(.03,.085),mat('#f3e2d6' if pale else '#8d7350',bump=.8,scale=9),(1.2,1,.7),sub=2,lump=.3)
+def snow():
+    go(0,3.0,'#ffe9d0',.75,'#a9c6f2',(math.radians(66),0,math.radians(-46)))
+    m,n,l,b=nm('sn'); b.inputs['Base Color'].default_value=rgb('#f3f6fb'); b.inputs['Roughness'].default_value=.7; b.inputs['Subsurface Weight'].default_value=.25; b.inputs['Subsurface Radius'].default_value=(.06,.09,.14)
+    g=N(n,'ShaderNodeNewGeometry'); f=N(n,'ShaderNodeTexNoise',i_Scale=34,i_Detail=8); l.new(g.outputs['Position'],f.inputs['Vector']); bu=N(n,'ShaderNodeBump',i_Strength=.4,i_Distance=.03); l.new(f.outputs['Fac'],bu.inputs['Height']); l.new(bu.outputs[0],b.inputs['Normal'])
+    h=lambda x,y:.20*np.sin(x*.5+.9)*np.cos(y*.45)+.09*np.sin(x*1.3+y*.8)+.035*np.sin(x*3.1-y*2.3)+.02*np.sin(x*6+y*5)
+    surf(h,-9,9,-9,4.2,500,500,m)
+    for sx,sy,r in((-4.6,1.4,.5),(4.6,2.3,.6)): ball(sx,sy,float(h(sx,sy))-.02,r,mat('#70737c',bump=1,scale=5,rough=.9),(1.3,1,.6),lump=.35,sub=5); ball(sx,sy+.03,float(h(sx,sy))+r*.24,r*.93,m,(1.28,1,.42),lump=.2,sub=5)
+def wood():
+    go(0,2.8,'#ffe9cc',.75,'#bcd2ee',(math.radians(58),0,math.radians(-40)))
+    for i in range(-14,15):
+        c=str(RR.choice(['#8f6a47','#9c7650','#83603f','#a57f58'])); m,n,l,b=nm('w%d'%i); g=N(n,'ShaderNodeNewGeometry'); mp=N(n,'ShaderNodeMapping'); mp.inputs['Scale'].default_value=(9,.7,1); mp.inputs['Location'].default_value=(i*7.3,i*3.1,0); l.new(g.outputs['Position'],mp.inputs['Vector']); d=N(n,'ShaderNodeTexNoise',i_Scale=2.2,i_Detail=10); l.new(mp.outputs[0],d.inputs['Vector'])
+        e=rgb(c); r=ramp(n,((.32,c),(.62,c))); r.color_ramp.elements[0].color=(e[0]*.5,e[1]*.47,e[2]*.45,1); l.new(d.outputs['Fac'],r.inputs[0]); l.new(r.outputs[0],b.inputs['Base Color']); b.inputs['Roughness'].default_value=.62; bu=N(n,'ShaderNodeBump',i_Strength=.35,i_Distance=.02); l.new(d.outputs['Fac'],bu.inputs['Height']); l.new(bu.outputs[0],b.inputs['Normal'])
+        o=box(i*.66,-2.4,-.2+RR.uniform(-.008,.008),.635,13.4,.2,m,.03)
+        for y in(-4.6,-.4,3.4):
+            for q in(-.17,.17): cyl(i*.66+q,y,-.012,.026,.02,mat('#4d4a48',rough=.35,bump=0),bev=0,v=14)
+    box(0,-2.4,-.5,20,13.4,.25,mat('#1c130c',bump=0),0.01)
+    box(0,4.25,-.35,20,.28,.5,mat('#7b5a3b',bump=.6,scale=6),.05)
 def grass(kind):
     if kind=='alp': go(0,3.6,'#fff0d2',.75,'#bcd6f7')
     else: go(0,2.6,'#fff6e4',.95,'#d3e2ec')
@@ -123,7 +140,7 @@ def sv(k):
         tube([(-.2,0,1.0),(-.17,0,1.2),(.17,0,1.2),(.2,0,1.0)],.045,br); box(0,0,1.12,.62,.2,.22,mat('#a3231f',bump=.5,scale=14,rough=.9),.05); box(0,-.11,1.17,.05,.03,.13,mat('#ffffff',bump=0),.01); box(0,-.11,1.21,.13,.03,.05,mat('#ffffff',bump=0),.01)
         for u in range(5): a=u*1.2566; ball(math.sin(a)*.09,-.47,.47+math.cos(a)*.09,.055,mat('#fdfdf6',bump=0),(1,.4,1),sub=2)
         ball(0,-.5,.47,.05,mat('#f0c030',bump=0),sub=2)
-J=dict(g_gr=terrace,g_jp=stone,g_eg=sand,g_ch=lambda:grass('alp'),g_pe=lambda:grass('pe'),pot=pot,plant=plant,sv_eg=lambda:sv('eg'),sv_pe=lambda:sv('pe'),sv_ch=lambda:sv('ch'))
+J=dict(g_sn=snow,g_be=lambda:sand(True),g_wd=wood,g_gr=terrace,g_jp=stone,g_eg=sand,g_ch=lambda:grass('alp'),g_pe=lambda:grass('pe'),pot=pot,plant=plant,sv_eg=lambda:sv('eg'),sv_pe=lambda:sv('pe'),sv_ch=lambda:sv('ch'))
 if __name__=='__main__':
     for k in (sys.argv[1:] or J):
         J[k](); 

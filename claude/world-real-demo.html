@@ -5,8 +5,10 @@
 <title>環遊世界・實景試看</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com; base-uri 'none'; form-action 'none'">
 <style>
-/* 試看範本：不連喝水啦伺服器、不動正式版資料。照片是 StockSnap 的 CC0 照片。 */
+/* 試看範本：不連喝水啦伺服器、不動正式版資料。照片來源和授權在 real/credits.html。 */
 :root{--ink:#17263a;--accent:#1769b8}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#cfdbe6;font:16px/1.5 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none}
@@ -19,7 +21,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 /* 腳下的地面和站在上面的東西 */
 #stage{position:absolute;inset:0;transition:opacity .7s,transform 1.1s cubic-bezier(.2,.8,.3,1)}
 .fly #stage{opacity:0;transform:translateY(60px)}
-#ground{position:absolute;left:50%;bottom:-3%;height:44%;aspect-ratio:1700/1000;transform-origin:50% 10%;will-change:transform}
+#ground{position:absolute;z-index:5;left:50%;bottom:-3%;height:44%;aspect-ratio:1700/1000;object-fit:cover;transform-origin:50% 10%;will-change:transform}
 #ground.soft{-webkit-mask-image:linear-gradient(#0000 7%,#000 24%);mask-image:linear-gradient(#0000 7%,#000 24%)}
 .it{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
 .it>.b{position:absolute;bottom:0;transform-origin:50% 100%}
@@ -31,8 +33,8 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 @keyframes br{50%{transform:scale(1.03,.97)}}
 #plant{position:absolute;inset:0;transform-origin:50% 49%;animation:sway 4.6s ease-in-out infinite}
 @keyframes sway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.8deg)}}
-#spr{background-repeat:no-repeat;background-size:400% auto}
-#carry{position:absolute;left:50%;width:44%;margin-left:-22%;top:-21%;display:none}
+#sp3{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#bud{aspect-ratio:.8}
 .puff{position:absolute;width:16px;height:16px;border-radius:50%;background:var(--dust,#d9c7a4);margin:-10px;animation:puff .6s ease-out forwards;pointer-events:none}
 @keyframes puff{from{opacity:.75;transform:scale(.4)}to{opacity:0;transform:translate(-14px,-12px) scale(1.7)}}
 .sv{opacity:0;transition:opacity .25s}.sv.on{opacity:1}
@@ -70,15 +72,17 @@ h1{margin:0;font-size:36px;line-height:1.1;font-weight:800}
 .pc{width:78%;background:#fff;padding:11px 11px 13px;border-radius:4px;box-shadow:0 18px 50px #0008;transform:rotate(-3deg);animation:drop .5s cubic-bezier(.3,1.4,.5,1)}
 @keyframes drop{from{transform:translateY(-80%) rotate(9deg)}}
 .pc .ph{position:relative;aspect-ratio:4/5;background-size:cover;background-position:50% 62%;overflow:hidden}
-.pc .ph div{position:absolute;right:7%;bottom:-5%;width:40%;aspect-ratio:400/470;background-size:400% auto}
+.pc .ph canvas{position:absolute;right:2%;bottom:0;width:52%;height:auto}
 .pc p{margin:9px 2px 0;font-size:16px;font-weight:600;line-height:1.45}
 #pass{align-items:end}
 .book{width:100%;background:#fbf4e4;border-radius:26px 26px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 18px)}
 .book h2{margin:0 0 4px;font-size:22px}.book p{margin:0 0 14px;font-size:14px;color:#6a5a44}
-.st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.st div{background:#fff;border-radius:16px;padding:9px 6px;text-align:center;font-size:14px;font-weight:700}
-.st img{width:72%;aspect-ratio:1;object-fit:contain;display:block;margin:0 auto 3px}
-.st .no img{filter:brightness(0) opacity(.16)}.st .no{color:#8d8371}
+#st{max-height:58vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;margin:0 -4px;padding:0 4px}
+#st h3{margin:12px 0 7px;font-size:16px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#st .g4 button{margin:0;height:auto;width:auto;border-radius:12px;background:#fff;color:#8a7f6d;font-size:13px;font-weight:600;line-height:1.25;padding:6px 3px;min-height:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden}
+#st .g4 button span{font-size:27px;line-height:1.1;filter:grayscale(1);opacity:.45}
+#st .g4 button.y{color:var(--ink)}#st .g4 button img{width:100%;border-radius:6px;aspect-ratio:1;object-fit:cover}
 .book button{margin-top:14px;width:100%;height:50px;border-radius:25px;background:var(--accent);color:#fff;font-weight:800}
 </style>
 </head>
@@ -90,166 +94,23 @@ h1{margin:0;font-size:36px;line-height:1.1;font-weight:800}
     <div class="it" data-x=".43" data-z=".28" data-w=".30" data-sw="1.05"><i class="sh"></i><button class="b" id="pot" aria-label="茶芽盆栽"><img src="real/pot.webp" alt=""><img id="plant" src="real/plant.webp" alt=""></button></div>
     <div class="it" data-x=".155" data-z=".42" data-w=".155" data-sw=".95"><i class="sh"></i><button class="b" id="c1" aria-label="小黃雞"><img class="breathe" src="pets/chick-yellow.webp" alt=""></button></div>
     <div class="it" data-x=".31" data-z=".60" data-w=".145" data-sw=".95"><i class="sh"></i><button class="b" id="c2" aria-label="小白雞"><img class="breathe" src="pets/chick-white.webp" alt=""></button></div>
-    <div class="it" id="tea" data-x=".77" data-z=".44" data-w=".34" data-sw=".62"><i class="sh"></i><button class="b" id="bud" aria-label="茶芽精"><div id="spr"></div><img id="carry" alt=""></button></div>
+    <div class="it" id="tea" data-x=".77" data-z=".44" data-w=".34" data-sw=".62"><i class="sh"></i><button class="b" id="bud" aria-label="茶芽精"></button></div>
     <div id="svs"></div>
+    <canvas id="sp3"></canvas>
     <div id="say" role="status"></div>
   </div>
 
   <div id="ui">
-    <div class="head"><div><h1 id="country"></h1><div class="spot" id="spot"></div><div class="now" id="now"></div></div><button class="chip" id="open">📖 護照 <span id="pn">0</span>/5</button></div>
+    <div class="head"><div><h1 id="country"></h1><div class="spot" id="spot"></div><div class="now" id="now"></div></div><button class="chip" id="open">📖 護照 <span id="pn">0</span>/197</button></div>
     <div class="fam" id="fam"></div>
     <div class="sp"></div>
-    <div class="try"><button class="chip" id="tilt">📱 開啟傾斜</button><button class="chip" id="next">✈️ 跳到明天</button></div>
+    <div class="try"><button class="chip" id="tilt">📱 開啟傾斜</button><button class="chip" id="look">✨ 換造型</button><button class="chip" id="next">✈️ 明天</button></div>
     <button id="drink"><i id="fill"></i><b id="dl"></b></button>
   </div>
-  <div class="ov" id="card" role="dialog" aria-label="明信片"><div class="pc"><div class="ph" id="ph"><div id="pcs"></div></div><p id="pt"></p></div></div>
-  <div class="ov" id="pass" role="dialog" aria-label="旅行護照"><div class="book"><h2>旅行護照</h2><p>每天喝滿水，茶芽精就帶回當地的紀念品。</p><div class="st" id="st"></div><p style="margin:12px 0 0;font-size:13px">天氣資料：<a href="https://open-meteo.com/" style="color:inherit">Open-Meteo.com</a>　照片：StockSnap（CC0）</p><button id="close">回到旅途</button></div></div>
+  <div class="ov" id="card" role="dialog" aria-label="明信片"><div class="pc"><div class="ph" id="ph"><canvas id="pcs" width="360" height="400"></canvas></div><p id="pt"></p></div></div>
+  <div class="ov" id="pass" role="dialog" aria-label="旅行護照"><div class="book"><h2>旅行護照</h2><p>喝滿水，茶芽精就帶回當地的郵票。試看版可以點任何國家直接飛過去。</p><div id="st"></div><p style="margin:10px 0 0;font-size:13px">天氣資料：<a href="https://open-meteo.com/" style="color:inherit">Open-Meteo.com</a>　<a href="real/credits.html" style="color:inherit">照片來源與授權</a></p><button id="close">回到旅途</button></div></div>
 </div>
 
-<script>
-{
-const $ = i => document.getElementById(i), A = $("app");
-/* hp＝照片高度佔螢幕的比例；fx：1 海面、2 山嵐、3 風沙、4 燈火 */
-const P = [
- {id:"gr",c:"希臘",f:"🇬🇷",s:"聖托里尼島",tz:"Europe/Athens",la:36.46,lo:25.38,hp:.80,fx:1,wy:.285,dust:"#e9e4da",sh:["#1c2440",.45],sv:"world/sv_gr.webp",item:"藍頂小屋",hi:"海風好舒服，今天在希臘！",pc:"找到一條全白的小巷子，樓梯好多，腿好短。"},
- {id:"jp",c:"日本",f:"🇯🇵",s:"京都・八坂之塔",tz:"Asia/Tokyo",la:35.0,lo:135.78,hp:.75,fx:4,soft:1,tone:"brightness(.80) saturate(.95) sepia(.18)",dust:"#8d7a70",sh:["#0c0608",.6],sv:"world/sv_jp.webp",item:"小鳥居",hi:"天快黑了，八坂之塔亮起來了。",pc:"石板路走起來咚咚響，前面的人穿和服，好漂亮。"},
- {id:"eg",c:"埃及",f:"🇪🇬",s:"吉薩金字塔",tz:"Africa/Cairo",la:29.98,lo:31.13,hp:.90,fx:3,soft:1,tone:"sepia(.08)",dust:"#d8b67c",sh:["#3a2208",.5],sv:"real/sv_eg.webp",item:"迷你金字塔",hi:"沙子軟軟的，在沙漠更要記得喝水！",pc:"騎駱駝的人跟我揮手！金字塔比照片大好多。"},
- {id:"pe",c:"秘魯",f:"🇵🇪",s:"馬丘比丘",tz:"America/Lima",la:-13.16,lo:-72.54,hp:.78,fx:2,lite:1,dust:"#9fb27a",sh:["#0d1a08",.5],sv:"real/sv_pe.webp",item:"小羊駝",hi:"爬好高才到，雲就在旁邊飄。",pc:"有一隻羊駝一直盯著我頭上的葉子看……"},
- {id:"ch",c:"瑞士",f:"🇨🇭",s:"阿爾卑斯山的湖",tz:"Europe/Zurich",la:46.5,lo:7.72,hp:.76,fx:1,wy:.60,dust:"#a8b56e",sh:["#0d1a08",.5],sv:"real/sv_ch.webp",item:"牛鈴",hi:"湖水是藍綠色的，山上還有雪！",pc:"湖水超冰！我只敢用一隻腳碰一下。"}
-];
-const WHO = [["我",0],["媽媽",2],["爸爸",4],["妹妹",3]];     // 示範用的家人
-$("svs").innerHTML = P.map((p,i) => `<div class="it sv" id="s_${p.id}" data-x="${[.07,.215,.605,.94,.90][i]}" data-z="${[.30,.25,.25,.27,.80][i]}" data-w="${[.13,.13,.13,.12,.12][i]}" data-sw=".9"><i class="sh"></i><div class="b"><img src="${p.sv}" alt="${p.item}"></div></div>`).join("");
-
-/* ---------- 實景照片：用深度圖做出立體視差 ---------- */
-const cv = $("gl"), gl = cv.getContext("webgl",{antialias:false,alpha:false});
-const FS = `precision highp float;
-uniform sampler2D T,D;uniform vec2 R,O,S,K;uniform float t,cl,zm,fx,wy;varying vec2 v;
-float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
-float dp(vec2 q){return texture2D(D,q).r;}
-void main(){
- vec2 u=v; u=(u-vec2(.5,.38))/zm+vec2(.5,.38);
- vec2 p=(u*R-O)/S, o=K, q=p; float L=1.,w=1.;
- for(int i=0;i<18;i++){ L=1.-float(i)/18.; q=p-o*(L-.12); if(dp(q)>=L-.03) break; }
- for(int i=0;i<3;i++){ L=mix(L,dp(q),.6); q=p-o*(L-.12); }
- q=clamp(q,.001,.999); float d=dp(q); vec3 c=texture2D(T,q).rgb; vec3 c0=c;
- if(fx<1.5){ // 海、湖：水波和反光
-  float m=smoothstep(.10,.24,c.b-c.r)*smoothstep(wy,wy+.02,q.y)*step(c.r,.42)*(1.-smoothstep(.75,.9,d));
-  float pr=1./(.06+max(q.y-wy,0.)); vec2 g=vec2(q.x*8.,q.y*40.*pr*.35);
-  vec2 r=vec2(n(g*2.+vec2(t*.5,t*.9))-.5,n(g*2.3-vec2(t*.4,t*.7))-.5);
-  c=mix(c,texture2D(T,clamp(q+r*vec2(.010,.004)*m,.001,.999)).rgb,m);
-  float gx=n(vec2(q.x*150.,q.y*420.)+vec2(t*.5,t*.9))*n(vec2(q.x*61.-t*.7,q.y*230.+t)); c+=m*smoothstep(.62,.86,gx)*vec3(.85,.92,1.)*.75*n(vec2(q.x*7.+t*.2,q.y*16.));
- } else if(fx<2.5){ // 山嵐在山和遺跡之間飄
-  float a=fb(vec2(q.x*2.2-t*.035,q.y*4.5+t*.008)), far=1.-smoothstep(.16,.50,d);
-  float f=smoothstep(.40,.74,a)*far*smoothstep(.02,.22,q.y)*(1.-smoothstep(.50,.72,q.y)); c=mix(c,vec3(.97,.98,.97),f*.88);
- } else if(fx<3.5){ // 熱氣和風沙
-  float b=exp(-pow((q.y-.69)*18.,2.)); c=mix(c,texture2D(T,q+vec2((n(vec2(q.x*40.,q.y*120.-t*3.))-.5)*.005,0.)).rgb,b);
-  float a=fb(vec2(q.x*2.5-t*.30,q.y*26.)); c=mix(c,vec3(.93,.78,.52),smoothstep(.48,.80,a)*smoothstep(.70,.78,q.y)*.55);
- } else { // 街燈的光
-  float k=.85+.15*n(vec2(t*2.4,3.)); vec2 e=(q-vec2(.592,.558))*vec2(.78,1.); c+=vec3(1.,.55,.18)*exp(-dot(e,e)*230.)*.65*k+vec3(1.,.5,.2)*exp(-dot(e,e)*22.)*.13*k;
- }
- if(cl>0.){ float a=fb(v*vec2(2.1,3.1)*(1.5-.6*cl)+vec2(t*.10,-cl*2.2)), e=smoothstep(1.02-cl*1.25,1.25-cl*1.05,a+.28); vec3 w=mix(vec3(.80,.86,.93),vec3(1.),fb(v*5.-cl*3.)); c=mix(c,w,clamp(e+smoothstep(.75,1.,cl),0.,1.)); }
- gl_FragColor=vec4(c,1.);
-}`;
-const mk = (t,s) => { const o=gl.createShader(t); gl.shaderSource(o,s); gl.compileShader(o); if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); return o; };
-const pr = gl.createProgram(); gl.attachShader(pr,mk(gl.VERTEX_SHADER,"attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0,1);}")); gl.attachShader(pr,mk(gl.FRAGMENT_SHADER,FS)); gl.linkProgram(pr); gl.useProgram(pr);
-gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr,0,"a"); gl.vertexAttribPointer(gl.getAttribLocation(pr,"a"),2,gl.FLOAT,false,0,0);
-const U = n => gl.getUniformLocation(pr,n), un = Object.fromEntries(["T","D","R","O","S","K","t","cl","zm","fx","wy"].map(k => [k,U(k)])); gl.uniform1i(un.T,0); gl.uniform1i(un.D,1);
-const img = s => new Promise((ok,no) => { const i=new Image; i.onload=()=>ok(i); i.onerror=no; i.src=s; });
-const tex = i => { const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,i); for(const [a,b] of [["MIN_FILTER","LINEAR"],["MAG_FILTER","LINEAR"],["WRAP_S","CLAMP_TO_EDGE"],["WRAP_T","CLAMP_TO_EDGE"]]) gl.texParameteri(gl.TEXTURE_2D,gl["TEXTURE_"+a],gl[b]); return t; };
-const load = {}; const get = p => load[p.id] ||= Promise.all([img(`real/${p.id}.webp`),img(`real/${p.id}_d.jpg`),img(`real/g_${p.id}.webp`)]).then(([a,b]) => ({ar:a.width/a.height,a:tex(a),b:tex(b)}));
-
-let W=1,H=1; const size = () => { W=A.clientWidth; H=A.clientHeight; const r=Math.min(devicePixelRatio||1,2); cv.width=W*r; cv.height=H*r; gl.viewport(0,0,cv.width,cv.height); }; addEventListener("resize",size); size();
-
-/* ---------- 傾斜 ---------- */
-let tx=0,ty=0,x=0,y=0,manual=-9e9,sensor=false,base=null; const clamp = v => Math.max(-1,Math.min(1,v));
-const onTilt = e => { if(e.gamma==null) return; if(!sensor){ sensor=true; $("tilt").textContent="📱 傾斜已開啟"; } base ||= [e.gamma,e.beta]; base[0]+=(e.gamma-base[0])*.004; base[1]+=(e.beta-base[1])*.004; tx=clamp((e.gamma-base[0])/20); ty=clamp((e.beta-base[1])/20); };
-$("tilt").onclick = async () => { try { if(window.DeviceOrientationEvent?.requestPermission && await DeviceOrientationEvent.requestPermission()!=="granted") throw 0; addEventListener("deviceorientation",onTilt); setTimeout(() => { if(!sensor) say("這裡讀不到傾斜，用手指拖曳也看得到深度。"); },1200); } catch { say("沒有開啟傾斜權限，用手指拖曳也看得到深度。"); } };
-A.addEventListener("pointermove", e => { if(sensor||(e.pointerType!=="mouse"&&!e.buttons)) return; const r=A.getBoundingClientRect(); manual=performance.now(); tx=clamp((e.clientX-r.left)/r.width*2-1); ty=clamp((e.clientY-r.top)/r.height*2-1); });
-
-/* ---------- 地面座標：X 0~1 左右，Z 0(遠)~1(近) ---------- */
-const its = [...document.querySelectorAll(".it")].map(e => ({e,b:e.querySelector(".b"),s:e.querySelector(".sh"),x:+e.dataset.x,z:+e.dataset.z,w:+e.dataset.w,sw:+e.dataset.sw,bob:0}));
-const tea = its.find(i => i.e.id==="tea");
-const Y = z => H*(.655+.275*z), SC = z => .62+.62*z;
-function place(i){
-  const s=SC(i.z), w=i.w*Math.min(W,430)*s, px=i.x*W+x*(8+30*i.z);
-  i.e.style.transform=`translate3d(${px.toFixed(1)}px,${(Y(i.z)+y*(3+6*i.z)).toFixed(1)}px,0)`; i.e.style.zIndex=10+Math.round(i.z*40);
-  i.b.style.width=w+"px"; i.b.style.left=-w/2+"px"; const k=1-Math.min(.45,i.bob*.9); i.s.style.width=w*i.sw*k+"px"; i.s.style.height=w*i.sw*.24*k+"px";
-}
-/* ---------- 茶芽精的動作 ---------- */
-const AN = {idle:[16,9],wave:[12,15],side:[12,24],out:[12,24],back:[12,24]}; let an="", a0=0, move=null, busy=false;
-Object.keys(AN).forEach(k => { const i=new Image; i.src=`real/tea_${k}.webp`; });
-const SP = $("spr"); SP.style.aspectRatio="400/470";
-function act(k){ an=k; a0=performance.now(); SP.style.backgroundImage=`url(real/tea_${k}.webp)`; }
-function frameOf(ms){ const [n,f]=AN[an], k=Math.floor((ms-a0)/1000*f)%n; SP.style.backgroundPosition=`${k%4*33.3333}% ${n>4?Math.floor(k/4)/(Math.ceil(n/4)-1)*100:0}%`; if(an==="side"||an==="out"||an==="back"){ tea.bob=.26*Math.abs(Math.sin(k/12*6.283+.6)); $("carry").style.transform=`translateY(${-tea.bob*30}%)`; return k; } tea.bob=0; return -1; }
-const flip = v => SP.style.transform=v?"scaleX(-1)":"";
-const go2 = (k,to,ms,ease=t=>t) => new Promise(ok => { act(k); move={f:{x:tea.x,z:tea.z},to,t0:performance.now(),ms,ease,ok}; });
-const wait = ms => new Promise(r => setTimeout(r,ms));
-let lastP=-1; function puff(){ const e=document.createElement("i"); e.className="puff"; e.style.left=tea.x*W+x*(8+30*tea.z)+"px"; e.style.top=Y(tea.z)+"px"; e.style.zIndex=9+Math.round(tea.z*40); $("stage").append(e); setTimeout(()=>e.remove(),650); }
-
-/* ---------- 說話 ---------- */
-let sayI=tea, sayT=0; const potI=its[0];
-function say(s,who=tea,ms=5200){ sayI=who; const e=$("say"); e.textContent=s; e.classList.add("on"); clearTimeout(sayT); sayT=setTimeout(()=>e.classList.remove("on"),ms); }
-function putSay(){ const e=$("say"), w=e.offsetWidth, h=e.offsetHeight, s=SC(sayI.z)*sayI.w*Math.min(W,430), hh=s*(sayI===tea?1.08:1.08), cx=sayI.x*W+x*20, l=Math.max(12,Math.min(W-w-12,cx-w/2)); e.style.transform=`translate(${l}px,${Y(sayI.z)-hh-h-12}px)`; e.style.setProperty("--tail",Math.max(20,Math.min(w-20,cx-l))+"px"); }
-
-/* ---------- 每一格 ---------- */
-let cur=0, tx0=null, cloud=1, cloudTo=1, zoom=1.4, zoomTo=1.4, prev=0;
-function frame(ms){
-  const dt=Math.min(.05,(ms-prev)/1000); prev=ms;
-  if(!sensor&&ms-manual>2500){ tx=Math.sin(ms/3600)*.6; ty=Math.sin(ms/5100)*.35; }
-  x+=(tx-x)*.08; y+=(ty-y)*.08; cloud+=Math.sign(cloudTo-cloud)*Math.min(Math.abs(cloudTo-cloud),dt/(cloudTo>cloud?.7:2.3)); zoom+=(zoomTo-zoom)*Math.min(1,dt*1.6);
-  if(tx0){ const p=P[cur]; let h=p.hp*H, w=h*tx0.ar; const k=Math.max(1,1.13*W/w); w*=k; h*=k;
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,tx0.a); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,tx0.b);
-    gl.uniform2f(un.R,W,H); gl.uniform2f(un.O,(W-w)/2+x*3,y*2); gl.uniform2f(un.S,w,h); gl.uniform2f(un.K,x*.055,y*.022); gl.uniform1f(un.t,ms/1000%4000); gl.uniform1f(un.cl,cloud); gl.uniform1f(un.zm,zoom); gl.uniform1f(un.fx,p.fx); gl.uniform1f(un.wy,p.wy||0); gl.drawArrays(gl.TRIANGLES,0,3); }
-  const G=$("ground"); G.style.transform=`translateX(-50%) translate3d(${(x*8).toFixed(1)}px,${(y*3).toFixed(1)}px,0) skewX(${(-Math.atan(x*30/(H*.36))*57.3).toFixed(2)}deg)`;
-  if(move){ const m=move, u=Math.min(1,(ms-m.t0)/m.ms), e=m.ease(u); tea.x=m.f.x+(m.to.x-m.f.x)*e; tea.z=m.f.z+(m.to.z-m.f.z)*e; if(u>=1){ move=null; m.ok(); } }
-  const k=frameOf(ms); if(move&&(k===2||k===8)&&k!==lastP){ puff(); } lastP=k;
-  its.forEach(place); putSay(); requestAnimationFrame(frame);
-}
-
-/* ---------- 每日流程 ---------- */
-let day=0,n=0,visit=0; const got=new Set();
-const HOME={x:.77,z:.44}, FAR={x:1.16,z:.20};
-const mine = () => P[day%P.length], whoAt = i => P[(day+WHO[i][1])%P.length];
-function clock(){ const p=P[cur]; let s="此刻當地 "+new Intl.DateTimeFormat("zh-TW",{timeZone:p.tz,hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date()); if(p.wx) s+="・"+p.wx; $("now").textContent=s; }
-const WX = c => c<1?"晴":c<3?"晴時多雲":c<4?"陰":c<50?"有霧":c<70?"下雨":c<80?"下雪":c<83?"陣雨":c<87?"陣雪":"雷雨";
-async function weather(p){ if(p.wx) return; try { const r=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.la}&longitude=${p.lo}&current=temperature_2m,weather_code`)).json(); p.wx=`${Math.round(r.current.temperature_2m)}°C ${WX(r.current.weather_code)}`; clock(); } catch {} }
-setInterval(clock,10000);
-function label(){ $("dl").textContent = visit ? "回到我的"+mine().c : n>=3 ? "明天去哪裡？✈️" : `我喝了 💧 ${n}/3`; $("fill").style.width=(visit?0:n/3*100)+"%"; }
-function fam(){ $("fam").innerHTML=WHO.map(([w],i)=>`<button class="chip${i===visit?" on":""}" data-i="${i}">${w} ${whoAt(i).f} ${whoAt(i).c}</button>`).join(""); }
-async function travel(p,arrive){
-  busy=true; $("say").classList.remove("on"); A.classList.add("fly"); cloudTo=1; await Promise.all([get(p),wait(cloud<1?750:0)]); tx0=await load[p.id]; cur=P.indexOf(p);
-  const g=$("ground"); g.src=`real/g_${p.id}.webp`; g.classList.toggle("soft",!!p.soft); A.classList.toggle("lite",!!p.lite);
-  A.style.setProperty("--dust",p.dust); A.style.setProperty("--shc",p.sh[0]); A.style.setProperty("--sho",p.sh[1]); its.forEach(i=>i.b.style.filter=p.tone||"none"); $("svs").style.display=visit?"none":""; flip(0);
-  $("country").textContent=p.c; $("spot").textContent=p.s; $("fam").querySelectorAll("button").forEach((b,i)=>b.classList.toggle("on",i===visit)); clock(); weather(p); label();
-  Object.assign(tea,HOME); move=null; $("carry").style.display="none"; tea.e.style.opacity=1; arrive?.(); zoom=1.5; zoomTo=1; cloudTo=0; await wait(1100); A.classList.remove("fly"); await wait(700); busy=false;
-}
-const inRun = t => t*t*(1.6-.6*t), outRun = t => 1-Math.pow(1-t,1.8);
-async function leave(p){ busy=true; act("wave"); say("我出門囉！"); await wait(1200); $("say").classList.remove("on"); flip(1); setTimeout(()=>{ hop($("c2")); hop($("c1")); },900); await go2("side",{x:.15,z:.86},1500,inRun); flip(0); await go2("side",{x:.52,z:.66},750); await go2("out",FAR,1700); tea.e.style.opacity=0; act("idle"); busy=false; if(!visit&&n<3) say("茶芽精出門逛"+p.s.split("・").pop()+"了，再喝兩杯就回來。",potI); }
-async function comeBack(p){ busy=true; $("say").classList.remove("on"); $("carry").src=p.sv; $("carry").style.display="block"; Object.assign(tea,FAR); tea.e.style.opacity=1; await go2("back",HOME,2100,outRun); $("carry").style.display="none"; act("wave"); const s=$("s_"+p.id); s.classList.add("on"); const b=s.querySelector("img"); b.classList.add("hop"); setTimeout(()=>b.classList.remove("hop"),700); got.add(p.id); $("pn").textContent=got.size; say(`我回來了！帶了${p.item}給你。`); [$("c1"),$("c2")].forEach(hop); await wait(1700); act("idle"); busy=false; label(); }
-function hop(e){ e=e.firstElementChild; e.classList.remove("breathe","hop"); void e.offsetWidth; e.classList.add("hop"); setTimeout(()=>{ e.classList.remove("hop"); if(e.src?.includes("chick")) e.classList.add("breathe"); },620); }
-$("drink").onclick = async () => {
-  if(busy) return; const p=mine();
-  if(visit){ visit=0; return travel(p,()=>{ act("idle"); if(n===1||n===2) tea.e.style.opacity=0; }).then(()=>say(n&&n<3?"茶芽精還在外面玩，再喝幾杯牠就回來。":p.hi,n&&n<3?potI:tea)); }
-  if(n>=3){ day++; n=0; fam(); return travel(mine(),()=>act("idle")).then(()=>say(mine().hi)); }
-  n++; label(); hop($("pot"));
-  if(n===1) await leave(p);
-  if(n===2){ $("ph").style.backgroundImage=`url(real/${p.id}.webp)`; $("pcs").style.backgroundImage="url(real/tea_wave.webp)"; $("pcs").style.backgroundPosition="66.6% 0"; $("pt").textContent=p.pc; $("card").classList.add("on"); }
-  if(n===3) await comeBack(p);
-};
-$("fam").onclick = e => { const b=e.target.closest("button"); if(!b||busy) return; const i=+b.dataset.i; if(i===visit) return; if(!i) return $("drink").onclick(); visit=i; const p=whoAt(i);
-  travel(p,()=>{ tea.e.style.opacity=0; act("idle"); }).then(async()=>{ busy=true; Object.assign(tea,{x:-.2,z:.62}); tea.e.style.opacity=1; await go2("side",HOME,1500,outRun); act("wave"); say(`跑來${p.c}找${WHO[i][0]}玩！`); await wait(1700); act("idle"); busy=false; }); };
-$("next").onclick = () => { if(busy) return; day++; n=0; visit=0; fam(); travel(mine(),()=>act("idle")).then(()=>say(mine().hi)); };
-$("bud").onclick = async () => { if(busy) return; busy=true; act("wave"); await wait(1500); act("idle"); busy=false; };
-for(const i of ["pot","c1","c2"]) $(i).onclick = () => hop($(i));
-$("card").onclick = () => $("card").classList.remove("on");
-$("open").onclick = () => { $("st").innerHTML=P.map(p=>`<div class="${got.has(p.id)?"":"no"}"><img src="${p.sv}" alt="">${got.has(p.id)?p.item:p.c}</div>`).join(""); $("pass").classList.add("on"); };
-$("close").onclick = () => $("pass").classList.remove("on"); $("pass").onclick = e => { if(e.target===$("pass")) $("pass").classList.remove("on"); };
-
-day=Math.max(0,P.findIndex(p=>p.id===new URLSearchParams(location.search).get("p"))); act("idle"); fam(); requestAnimationFrame(frame);
-travel(mine(),()=>act("idle")).then(()=>{ say(mine().hi); P.forEach(get); });
-}
-</script>
+<script type="module" src="real/world.js"></script>
 </body>
 </html>
